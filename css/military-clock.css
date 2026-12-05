@@ -1,0 +1,26 @@
+/* SANG military field clock — profile header */
+.cabinet-page .military-clock{
+  position:relative;display:grid;grid-template-columns:30px auto;grid-template-rows:auto auto;
+  align-items:center;column-gap:9px;min-width:178px;padding:7px 12px;
+  border:1px solid rgba(169,187,132,.42);border-left:3px solid #a8bb7d;
+  background:linear-gradient(115deg,rgba(103,126,72,.16),rgba(7,18,17,.92));
+  box-shadow:inset 0 0 18px rgba(131,158,91,.06),0 4px 14px rgba(0,0,0,.16);
+  color:#dbe8c2;font-family:"Courier New",monospace;overflow:hidden;
+}
+.cabinet-page .military-clock::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(220,235,196,.16) 4px)}
+.cabinet-page .military-clock__icon{grid-row:1/3;display:grid;place-items:center;width:28px;height:28px;border:1px solid rgba(169,187,132,.45);color:#b8ce8d;font-size:15px}
+.cabinet-page .military-clock__label{font-size:7px;font-weight:800;letter-spacing:1.35px;color:#9eaf80;white-space:nowrap}
+.cabinet-page .military-clock__time{font-size:17px;font-weight:800;line-height:1.15;letter-spacing:1.4px;color:#e0efc3;font-variant-numeric:tabular-nums;text-shadow:0 0 10px rgba(181,211,130,.25);white-space:nowrap}
+.cabinet-page .military-clock__meta{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;margin-top:5px;padding-top:5px;border-top:1px solid rgba(169,187,132,.2);font-size:7px;letter-spacing:.8px;color:#8f9e78;white-space:nowrap}
+.cabinet-page .military-clock__status{color:#a9c783}
+.cabinet-page .site-header .container{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.cabinet-page .site-header nav{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.cabinet-page .military-clock + #logout-button{white-space:nowrap}
+@media(max-width:620px){
+ .cabinet-page .site-header .container{align-items:flex-start;flex-direction:column;gap:10px}
+ .cabinet-page .site-header nav{width:100%;justify-content:space-between;gap:8px}
+ .cabinet-page .military-clock{min-width:0;flex:1;max-width:220px;padding:6px 9px}
+ .cabinet-page .military-clock__time{font-size:15px}
+}
+@media(max-width:380px){.cabinet-page .military-clock{grid-template-columns:24px auto;column-gap:7px}.cabinet-page .military-clock__icon{width:23px;height:23px}.cabinet-page .military-clock__label{font-size:6px}.cabinet-page .military-clock__meta{font-size:6px}}
+@media(prefers-reduced-motion:reduce){.cabinet-page .military-clock{scroll-behavior:auto}}
