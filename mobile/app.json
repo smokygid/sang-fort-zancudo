@@ -17,7 +17,10 @@
       }
     },
     "extra": {
-      "websiteUrl": "https://sang-fort-zancudo.pages.dev"
+      "websiteUrl": "https://sang-fort-zancudo.pages.dev",
+      "eas": {
+        "projectId": "dd815130-f8c7-4e44-9044-08d094457970"
+      }
     },
     "plugins": [
       [
@@ -26,6 +29,7 @@
           "configureAndroidBackup": true
         }
       ]
-    ]
+    ],
+    "owner": "smokygid"
   }
 }
