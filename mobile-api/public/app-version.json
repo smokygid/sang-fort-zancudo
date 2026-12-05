@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "downloadUrl": "https://github.com/smokygid/sang-fort-zancudo/releases/latest/download/SANG-Mobile.apk",
-  "releaseNotes": "Компактный интерфейс, улучшения отображения профиля и исправления.",
+  "releaseNotes": "Компактный интерфейс, исправленная навигация и улучшения отображения профиля.",
   "forceUpdate": false
 }
