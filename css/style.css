@@ -3827,3 +3827,42 @@ body.home-page[data-season="autumn"] .hero::before {
     }
     .sang-footer-bottom-motto { text-align: left; font-size: 8px; }
 }
+
+
+/* Authenticated account indicator in the public navigation */
+.menu a.menu-profile-authenticated {
+    position: relative;
+    padding-left: 20px;
+    color: #f4e3ad;
+    background: linear-gradient(135deg, rgba(33, 71, 58, .96), rgba(17, 48, 43, .96));
+    border: 1px solid rgba(111, 184, 137, .48);
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+}
+.menu a.menu-profile-authenticated::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #79d69a;
+    box-shadow: 0 0 8px rgba(121,214,154,.8);
+    transform: translateY(-50%);
+}
+.menu a.menu-profile-authenticated:hover,
+.menu a.menu-profile-authenticated.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, rgba(39, 91, 67, .98), rgba(20, 60, 49, .98));
+    border-color: rgba(121,214,154,.72);
+}
+.menu a.menu-profile-authenticated::after { display: none; }
+@media (max-width: 850px) {
+    .menu a.menu-profile-authenticated {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        margin: 6px 0;
+    }
+}
