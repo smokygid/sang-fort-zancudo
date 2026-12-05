@@ -246,6 +246,16 @@ export default function App() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={GOLD} />}
       >
         <View style={styles.header}>
+          {activeTab !== "Головна" && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Повернутися на головну"
+              style={styles.backButton}
+              onPress={() => setActiveTab("Головна")}
+            >
+              <Text style={styles.backButtonText}>‹</Text>
+            </TouchableOpacity>
+          )}
           <View style={styles.brandMarkSmall}><Text style={styles.brandMarkText}>S</Text></View>
           <View style={styles.brand}>
             <Text style={styles.brandTitle}>SANG <Text style={styles.gold}>MOBILE</Text></Text>
@@ -381,6 +391,8 @@ const styles = StyleSheet.create({
   loginHint: { color: MUTED, fontSize: 10, lineHeight: 16, textAlign: "center", marginTop: 16 },
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
+  backButton: { width: 34, height: 34, borderRadius: 11, borderWidth: 1, borderColor: "#40536A", alignItems: "center", justifyContent: "center", marginRight: 9, backgroundColor: "#101E2D" },
+  backButtonText: { color: GOLD, fontSize: 30, lineHeight: 32, marginTop: -4 },
   brandMarkSmall: { width: 40, height: 40, borderWidth: 1, borderColor: GOLD, borderRadius: 12, alignItems: "center", justifyContent: "center", marginRight: 11 },
   brand: { flex: 1 },
   brandTitle: { color: "#F3F5F7", fontSize: 16, fontWeight: "900", letterSpacing: 1.4 },
