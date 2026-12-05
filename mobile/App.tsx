@@ -23,7 +23,7 @@ const BG = "#07111D";
 const PANEL = "#101E2D";
 const MUTED = "#91A0B2";
 const TOKEN_KEY = "sang.mobile.session.v1";
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.0.1";
 const UPDATE_MANIFEST_URL = "https://sang-mobile-api.pages.dev/app-version.json";
 
 type UpdateManifest = {
@@ -95,7 +95,7 @@ export default function App() {
     let active = true;
     (async () => {
       try {
-        const response = await fetch(UPDATE_MANIFEST_URL, { headers: { Accept: "application/json" } });
+        const response = await fetch(`${UPDATE_MANIFEST_URL}?v=${Date.now()}`, { headers: { Accept: "application/json" }, cache: "no-store" });
         if (!response.ok) return;
         const update = await response.json() as UpdateManifest;
         if (!active || !update?.version || !update.downloadUrl || !isNewerVersion(update.version, APP_VERSION)) return;
