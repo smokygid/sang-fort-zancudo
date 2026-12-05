@@ -20,6 +20,23 @@ async function currentAccount(request, env) {
   return account ? { account } : { error: json({ message: "Сесію не знайдено." }, 401) };
 }
 
+function cleanText(value) {
+  return typeof value === "string" ? value.normalize("NFKC").trim().replace(/\\s+/g, " ") : "";
+}
+
+function registryValue(row, names) {
+  const entries = Object.entries(row || {});
+  for (const name of names) {
+    const exact = cleanText(row?.[name]);
+    if (exact) return exact;
+    const normalizedName = name.toLocaleLowerCase("uk-UA").replace(/[\\s_]/g, "");
+    const match = entries.find(([key]) => String(key).toLocaleLowerCase("uk-UA").replace(/[\\s_]/g, "") === normalizedName);
+    const value = match ? cleanText(match[1]) : "";
+    if (value) return value;
+  }
+  return "";
+}
+
 async function readRegistryProfile(env, serviceNumber) {
   if (!env.SHEETS_API_URL || !env.SHEETS_API_SECRET) return null;
   const response = await fetch(env.SHEETS_API_URL, {
@@ -57,8 +74,8 @@ export async function onRequestGet({ request, env }) {
         fullName: saved?.full_name || row["ПІБ"] || "",
         age: saved?.age ?? null,
         contact: saved?.contact || "",
-        rank: saved?.rank || row["Звання"] || "",
-        unit: saved?.unit || row["Підрозділ"] || "",
+        rank: cleanText(saved?.rank) || registryValue(row, ["Звання", "Ранг", "Rank", "rank"]),
+        unit: cleanText(saved?.unit) || registryValue(row, ["Підрозділ", "Unit", "unit"]),
         mos: saved?.mos || row["MOS"] || "",
         serviceStatus: saved?.service_status || row["Статус служби"] || "",
         serviceNote: saved?.service_note || "",
