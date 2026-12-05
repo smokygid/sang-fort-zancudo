@@ -180,6 +180,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.body.dataset.season = season;
+
+  /* Winter snowfall inside the shared navigation menu */
+  if (season === 'winter') {
+    document.querySelectorAll('.menu').forEach(menu => {
+      if (menu.querySelector('.sang-menu-snow')) return;
+
+      const snowLayer = document.createElement('div');
+      snowLayer.className = 'sang-menu-snow';
+      snowLayer.setAttribute('aria-hidden', 'true');
+
+      for (let i = 0; i < 28; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'sang-menu-snow__flake';
+        flake.style.setProperty('--snow-left', (Math.random() * 100).toFixed(2) + '%');
+        flake.style.setProperty('--snow-size', (2 + Math.random() * 3).toFixed(1) + 'px');
+        flake.style.setProperty('--snow-duration', (4.5 + Math.random() * 5).toFixed(2) + 's');
+        flake.style.setProperty('--snow-delay', (-Math.random() * 9).toFixed(2) + 's');
+        flake.style.setProperty('--snow-drift', (Math.random() * 24 - 12).toFixed(1) + 'px');
+        flake.style.setProperty('--snow-opacity', (0.45 + Math.random() * 0.45).toFixed(2));
+        snowLayer.appendChild(flake);
+      }
+
+      menu.appendChild(snowLayer);
+    });
+  }
   if (holiday) document.body.dataset.holiday = holiday;
 
   const seasonalBar = document.createElement('div');
