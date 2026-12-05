@@ -1,5 +1,30 @@
 document.addEventListener('DOMContentLoaded', () => {
 
+  /* AUTHENTICATED PROFILE LINK */
+  const profileLink = document.querySelector('.menu a.menu-login');
+  if (profileLink) {
+    fetch('/api/auth/me', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Accept': 'application/json' }
+    })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!result || result.authenticated !== true || !result.soldier) return;
+        const serviceNumber = result.soldier.serviceNumber || 'ОСОБОВИЙ СКЛАД';
+        profileLink.href = '/cabinet/dashboard/';
+        profileLink.textContent = 'ПРОФІЛЬ · ' + serviceNumber;
+        profileLink.classList.add('menu-profile-authenticated');
+        profileLink.setAttribute('aria-label', 'Відкрити особистий кабінет, ' + serviceNumber);
+        profileLink.title = 'Ви авторизовані. Відкрити особистий кабінет';
+      })
+      .catch(() => {
+        // При тимчасовій помилці перевірки залишаємо посилання входу.
+      });
+  }
+
+
   /* =========================================
      МОБИЛЬНОЕ МЕНЮ
   ========================================= */
