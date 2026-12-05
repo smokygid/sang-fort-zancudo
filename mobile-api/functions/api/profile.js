@@ -57,7 +57,7 @@ export async function onRequestGet({ request, env }) {
         fullName: saved?.full_name || row["ПІБ"] || "",
         age: saved?.age ?? null,
         contact: saved?.contact || "",
-        rank: saved?.rank || row["Звання"] || "",
+        rank: row["Звання"] || saved?.rank || "",
         unit: saved?.unit || row["Підрозділ"] || "",
         mos: saved?.mos || row["MOS"] || "",
         serviceStatus: saved?.service_status || row["Статус служби"] || "",
