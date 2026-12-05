@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   RefreshControl,
   SafeAreaView,
@@ -22,6 +23,26 @@ const BG = "#07111D";
 const PANEL = "#101E2D";
 const MUTED = "#91A0B2";
 const TOKEN_KEY = "sang.mobile.session.v1";
+const APP_VERSION = "1.0.0";
+const UPDATE_MANIFEST_URL = "https://sang-mobile-api.pages.dev/app-version.json";
+
+type UpdateManifest = {
+  version: string;
+  downloadUrl: string;
+  releaseNotes?: string;
+  forceUpdate?: boolean;
+};
+
+function isNewerVersion(latest: string, current: string): boolean {
+  const a = latest.split(".").map(part => Number.parseInt(part, 10) || 0);
+  const b = current.split(".").map(part => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const left = a[i] || 0;
+    const right = b[i] || 0;
+    if (left !== right) return left > right;
+  }
+  return false;
+}
 
 type Tab = "Головна" | "Новини" | "Квиток" | "Сповіщення" | "Профіль";
 
@@ -68,6 +89,33 @@ export default function App() {
       setActiveTab("Головна");
     }
   }, [token]);
+
+  useEffect(() => {
+    if (booting) return;
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch(UPDATE_MANIFEST_URL, { headers: { Accept: "application/json" } });
+        if (!response.ok) return;
+        const update = await response.json() as UpdateManifest;
+        if (!active || !update?.version || !update.downloadUrl || !isNewerVersion(update.version, APP_VERSION)) return;
+        if (!/^https:\/\//i.test(update.downloadUrl)) return;
+        const openUpdate = () => { void Linking.openURL(update.downloadUrl); };
+        const message = `Доступна версія ${update.version}.\n\n${update.releaseNotes || "Покращення та виправлення роботи SANG Mobile."}`;
+        if (update.forceUpdate) {
+          Alert.alert("ОБОВ’ЯЗКОВЕ ОНОВЛЕННЯ", message, [{ text: "ОНОВИТИ", onPress: openUpdate }], { cancelable: false });
+        } else {
+          Alert.alert("ДОСТУПНЕ ОНОВЛЕННЯ", message, [
+            { text: "ПІЗНІШЕ", style: "cancel" },
+            { text: "ОНОВИТИ", onPress: openUpdate },
+          ]);
+        }
+      } catch {
+        // Update checks are optional and must never block sign-in or app startup.
+      }
+    })();
+    return () => { active = false; };
+  }, [booting]);
 
   useEffect(() => {
     let mounted = true;
