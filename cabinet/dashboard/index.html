@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="../../css/cabinet.css">
   <link rel="stylesheet" href="../../css/dashboard.css">
   <link rel="stylesheet" href="../../css/orders.css?v=5">
-  <link rel="stylesheet" href="../../css/cabinet-redesign.css?v=electronic-id-1"></head>
+  <link rel="stylesheet" href="../../css/cabinet-redesign.css?v=electronic-id-1">
+  <link rel="stylesheet" href="../../css/military-clock.css?v=1"></head>
 <body class="cabinet-page">
   <header class="site-header">
     <div class="container">
       <a class="logo" href="../../">SANG <span>FORT ZANCUDO</span></a>
-      <nav><a href="../../">Головна</a><button id="logout-button" class="cabinet-logout" type="button">ВИЙТИ</button></nav>
+      <nav><a href="../../">Головна</a><div class="cabinet-account-tools"><section class="military-clock" aria-label="Польовий годинник SANG"><span class="military-clock__icon" aria-hidden="true">◷</span><span class="military-clock__label">SANG // FIELD TIME</span><time class="military-clock__time" id="sang-field-clock" aria-live="off">--:--:--</time><span class="military-clock__meta"><span id="sang-field-date">-- --- ----</span><span class="military-clock__status">● LOCAL</span></span></section><button id="logout-button" class="cabinet-logout" type="button">ВИЙТИ</button></div></nav>
     </div>
   </header>
   <div class="cabinet-topbar">
@@ -391,6 +392,7 @@
 <div data-sang-footer></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="../../js/dashboard.js?v=nav-fix-1" defer></script>
+  <script src="../../js/military-clock.js?v=1" defer></script>
   <script src="../../js/id-card.js?v=1" defer></script>
   <script src="../../js/orders.js?v=order-reads-1" defer></script>
   <script src="../../js/admin-orders.js?v=documents-2" defer></script>
