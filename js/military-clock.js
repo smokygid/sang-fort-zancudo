@@ -2,20 +2,23 @@
 (() => {
   const initMilitaryClock = () => {
     const logout = document.getElementById("logout-button");
-    if (!logout || document.querySelector(".military-clock")) return;
+    if (!logout) return;
 
-    const clock = document.createElement("section");
-    clock.className = "military-clock";
-    clock.setAttribute("aria-label", "Польовий годинник SANG");
-    clock.innerHTML = `
-      <span class="military-clock__icon" aria-hidden="true">◷</span>
-      <span class="military-clock__label">SANG // FIELD TIME</span>
-      <time class="military-clock__time" id="sang-field-clock" aria-live="off">--:--:--</time>
-      <span class="military-clock__meta">
-        <span id="sang-field-date">-- --- ----</span>
-        <span class="military-clock__status">● LOCAL</span>
-      </span>`;
-    logout.parentNode.insertBefore(clock, logout);
+    let clock = document.querySelector(".military-clock");
+    if (!clock) {
+      clock = document.createElement("section");
+      clock.className = "military-clock";
+      clock.setAttribute("aria-label", "Польовий годинник SANG");
+      clock.innerHTML = `
+        <span class="military-clock__icon" aria-hidden="true">◷</span>
+        <span class="military-clock__label">SANG // FIELD TIME</span>
+        <time class="military-clock__time" id="sang-field-clock" aria-live="off">--:--:--</time>
+        <span class="military-clock__meta">
+          <span id="sang-field-date">-- --- ----</span>
+          <span class="military-clock__status">● LOCAL</span>
+        </span>`;
+      logout.parentNode.insertBefore(clock, logout);
+    }
 
     const time = clock.querySelector("#sang-field-clock");
     const date = clock.querySelector("#sang-field-date");
