@@ -24,3 +24,6 @@
 }
 @media(max-width:380px){.cabinet-page .military-clock{grid-template-columns:24px auto;column-gap:7px}.cabinet-page .military-clock__icon{width:23px;height:23px}.cabinet-page .military-clock__label{font-size:6px}.cabinet-page .military-clock__meta{font-size:6px}}
 @media(prefers-reduced-motion:reduce){.cabinet-page .military-clock{scroll-behavior:auto}}
+
+.cabinet-page .cabinet-account-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+@media(max-width:620px){.cabinet-page .cabinet-account-tools{width:100%;justify-content:space-between}}
