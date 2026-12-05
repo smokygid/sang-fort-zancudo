@@ -1,4 +1,4 @@
-const API_BASE = "https://sang-fort-zancudo.pages.dev";
+const API_BASE = "https://40c57c7e.sang-fort-zancudo.pages.dev";
 
 export type Profile = {
   serviceNumber: string;
