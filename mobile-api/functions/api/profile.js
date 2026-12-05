@@ -21,7 +21,7 @@ async function currentAccount(request, env) {
 }
 
 function cleanText(value) {
-  return typeof value === "string" ? value.normalize("NFKC").trim().replace(/\\s+/g, " ") : "";
+  return typeof value === "string" ? value.normalize("NFKC").trim().replace(/\s+/g, " ") : "";
 }
 
 function registryValue(row, names) {
@@ -29,8 +29,8 @@ function registryValue(row, names) {
   for (const name of names) {
     const exact = cleanText(row?.[name]);
     if (exact) return exact;
-    const normalizedName = name.toLocaleLowerCase("uk-UA").replace(/[\\s_]/g, "");
-    const match = entries.find(([key]) => String(key).toLocaleLowerCase("uk-UA").replace(/[\\s_]/g, "") === normalizedName);
+    const normalizedName = name.toLocaleLowerCase("uk-UA").replace(/[\s_]/g, "");
+    const match = entries.find(([key]) => String(key).toLocaleLowerCase("uk-UA").replace(/[\s_]/g, "") === normalizedName);
     const value = match ? cleanText(match[1]) : "";
     if (value) return value;
   }
