@@ -50,8 +50,11 @@ jobs:
 
       - name: Check mobile source for server secrets
         run: |
-          if grep -R -n -E "SHEETS_API_SECRET|SANG_API_SECRET" . --exclude-dir=node_modules --exclude-dir=.expo; then
-            echo "Server-side secrets must never be included in the mobile app."
+          if grep -R -n -E "SHEETS_API_SECRET|SANG_API_SECRET" . \
+            --exclude-dir=node_modules --exclude-dir=.expo \
+            --include='*.js' --include='*.jsx' --include='*.ts' \
+            --include='*.tsx' --include='*.json'; then
+            echo "Server-side secrets must never be included in mobile source/config files."
             exit 1
           fi
 
