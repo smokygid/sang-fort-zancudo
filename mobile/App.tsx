@@ -16,14 +16,14 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelRequest, Profile } from "./src/api";
+import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelRequest, Profile, ServiceSchedule, ServiceShift } from "./src/api";
 
 const GOLD = "#D2AE58";
 const BG = "#07111D";
 const PANEL = "#101E2D";
 const MUTED = "#91A0B2";
 const TOKEN_KEY = "sang.mobile.session.v1";
-const APP_VERSION = "1.0.9";
+const APP_VERSION = "1.1.0";
 const UPDATE_MANIFEST_URL = "https://sang-mobile-api.pages.dev/app-version.json";
 
 type UpdateManifest = {
@@ -44,7 +44,7 @@ function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
-type Tab = "Головна" | "Новини" | "Квиток" | "Документи" | "Рапорти" | "Чат" | "Профіль" | "Командування";
+type Tab = "Головна" | "Новини" | "Квиток" | "Графік" | "Документи" | "Рапорти" | "Чат" | "Профіль" | "Командування";
 
 const DOCUMENTS = [
   { code: "REF-001", category: "ЗАГАЛЬНЕ", title: "Загальні положення SANG", description: "Призначення Національної гвардії, основні принципи служби та загальна структура.", url: "https://sang-fort-zancudo.pages.dev/about.html" },
@@ -65,6 +65,16 @@ export default function App() {
   const [chatLoading, setChatLoading] = useState(false);
   const [requests, setRequests] = useState<PersonnelRequest[]>([]);
   const [adminRequests, setAdminRequests] = useState<AdminPersonnelRequest[]>([]);
+  const [schedule, setSchedule] = useState<ServiceSchedule>({ canManage: false, shifts: [] });
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [scheduleSaving, setScheduleSaving] = useState(false);
+  const [shiftTitle, setShiftTitle] = useState("");
+  const [shiftUnit, setShiftUnit] = useState("");
+  const [shiftDate, setShiftDate] = useState("");
+  const [shiftStart, setShiftStart] = useState("08:00");
+  const [shiftEnd, setShiftEnd] = useState("20:00");
+  const [shiftNotes, setShiftNotes] = useState("");
+  const [assignmentNumbers, setAssignmentNumbers] = useState<Record<number, string>>({});
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminNotes, setAdminNotes] = useState<Record<number, string>>({});
   const [reviewingId, setReviewingId] = useState<number | null>(null);
@@ -267,6 +277,84 @@ export default function App() {
     if (activeTab !== "Командування" || !token || String(profile?.serviceNumber || "").trim().toUpperCase() !== "SA-FZ-260001") return;
     void loadAdminRequests(token, true);
   }, [activeTab, token, profile?.serviceNumber, loadAdminRequests]);
+
+  const loadSchedule = useCallback(async (sessionToken: string, showLoader = false) => {
+    if (showLoader) setScheduleLoading(true);
+    try {
+      setSchedule(await api.serviceSchedule(sessionToken));
+    } catch (e) {
+      if (showLoader) Alert.alert("Графік служби", e instanceof Error ? e.message : "Не вдалося завантажити графік.");
+    } finally {
+      if (showLoader) setScheduleLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "Графік" || !token) return;
+    void loadSchedule(token, true);
+  }, [activeTab, token, loadSchedule]);
+
+  const createShift = async () => {
+    if (!token || scheduleSaving) return;
+    if (shiftTitle.trim().length < 3 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(shiftDate) ||
+        !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(shiftStart) ||
+        !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(shiftEnd) || shiftStart === shiftEnd) {
+      Alert.alert("Перевірте дані", "Вкажіть назву, дату у форматі РРРР-ММ-ДД та коректний час початку й завершення.");
+      return;
+    }
+    setScheduleSaving(true);
+    try {
+      await api.createServiceShift(token, {
+        title: shiftTitle.trim(), unit: shiftUnit.trim(), shiftDate,
+        startTime: shiftStart, endTime: shiftEnd, notes: shiftNotes.trim(),
+      });
+      setShiftTitle("");
+      setShiftUnit("");
+      setShiftDate("");
+      setShiftNotes("");
+      await loadSchedule(token);
+      Alert.alert("Графік оновлено", "Зміну успішно додано.");
+    } catch (e) {
+      Alert.alert("Не вдалося створити зміну", e instanceof Error ? e.message : "Спробуйте ще раз.");
+    } finally {
+      setScheduleSaving(false);
+    }
+  };
+
+  const assignShift = async (shiftId: number) => {
+    if (!token || scheduleSaving) return;
+    const serviceNumber = (assignmentNumbers[shiftId] || "").trim().toUpperCase();
+    if (!serviceNumber) {
+      Alert.alert("Вкажіть військовий номер", "Введіть номер військовослужбовця для призначення на зміну.");
+      return;
+    }
+    setScheduleSaving(true);
+    try {
+      await api.assignServiceShift(token, shiftId, serviceNumber);
+      setAssignmentNumbers(current => ({ ...current, [shiftId]: "" }));
+      await loadSchedule(token);
+      Alert.alert("Призначення збережено", "Військовослужбовця додано до зміни.");
+    } catch (e) {
+      Alert.alert("Не вдалося призначити", e instanceof Error ? e.message : "Спробуйте ще раз.");
+    } finally {
+      setScheduleSaving(false);
+    }
+  };
+
+  const updateShiftAttendance = async (shiftId: number, action: "in" | "out") => {
+    if (!token || scheduleSaving) return;
+    setScheduleSaving(true);
+    try {
+      if (action === "in") await api.checkInServiceShift(token, shiftId);
+      else await api.checkOutServiceShift(token, shiftId);
+      await loadSchedule(token);
+      Alert.alert("Відмітку збережено", action === "in" ? "Заступлення на службу зафіксовано." : "Завершення служби зафіксовано.");
+    } catch (e) {
+      Alert.alert("Не вдалося зберегти відмітку", e instanceof Error ? e.message : "Спробуйте ще раз.");
+    } finally {
+      setScheduleSaving(false);
+    }
+  };
 
   const reviewPersonnelRequest = async (item: AdminPersonnelRequest, status: "approved" | "rejected") => {
     if (!token || reviewingId !== null) return;
@@ -480,7 +568,7 @@ export default function App() {
               ["▣", "Мій квиток", "Електронне посвідчення", "Квиток" as Tab],
               ["▤", "Новини", "Повідомлення командування", "Новини" as Tab],
               ["♙", "Мій профіль", "Особисті дані та служба", "Профіль" as Tab],
-              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],\n              ["§", "Документи", "Статутні матеріали та порядок служби", "Документи" as Tab],
+              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],\n              ["◷", "Графік служби", "Чергові зміни та патрулі", "Графік" as Tab],\n              ["§", "Документи", "Статутні матеріали та порядок служби", "Документи" as Tab],
             ].map(([icon, title, subtitle, tab]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => setActiveTab(tab as Tab)}>
                 <Text style={styles.shortcutIcon}>{icon}</Text><Text style={styles.shortcutTitle}>{title}</Text><Text style={styles.shortcutSubtitle}>{subtitle}</Text>
@@ -512,6 +600,76 @@ export default function App() {
             <Text style={styles.idFoot}>FORT ZANCUDO · SAN ANDREAS</Text>
             <Text style={styles.idNote}>Цифровий перегляд посвідчення. QR-перевірку буде додано окремим етапом.</Text>
           </View>
+        </>}
+
+        {activeTab === "Графік" && <>
+          <SectionHeading kicker="DUTY & PATROL ROSTER" title="Графік служби" />
+          <Text style={styles.requestHint}>Розклад чергувань і патрулів, склад змін та особисті відмітки про заступлення і завершення служби.</Text>
+          <View style={styles.grid}>
+            <View style={styles.shortcut}><Text style={styles.shortcutIcon}>◷</Text><Text style={styles.shortcutTitle}>{schedule.shifts.filter(item => item.shiftDate === new Date().toISOString().slice(0, 10)).length}</Text><Text style={styles.shortcutSubtitle}>Змін сьогодні</Text></View>
+            <View style={styles.shortcut}><Text style={styles.shortcutIcon}>▦</Text><Text style={styles.shortcutTitle}>{schedule.shifts.filter(item => item.shiftDate >= new Date().toISOString().slice(0, 10)).length}</Text><Text style={styles.shortcutSubtitle}>Заплановано найближчим часом</Text></View>
+          </View>
+          {schedule.canManage && <>
+            <SectionHeading kicker="COMMAND SCHEDULING" title="Створити зміну" />
+            <View style={styles.requestForm}>
+              <Text style={styles.requestLabel}>НАЗВА ЧЕРГУВАННЯ / ПАТРУЛЯ</Text>
+              <TextInput value={shiftTitle} onChangeText={setShiftTitle} placeholder="Наприклад: Денне патрулювання" placeholderTextColor="#65768A" maxLength={120} style={styles.requestInput} />
+              <Text style={styles.requestLabel}>ПІДРОЗДІЛ</Text>
+              <TextInput value={shiftUnit} onChangeText={setShiftUnit} placeholder="Назва підрозділу (необов’язково)" placeholderTextColor="#65768A" maxLength={100} style={styles.requestInput} />
+              <Text style={styles.requestLabel}>ДАТА · РРРР-ММ-ДД</Text>
+              <TextInput value={shiftDate} onChangeText={setShiftDate} placeholder="2026-12-08" placeholderTextColor="#65768A" maxLength={10} style={styles.requestInput} />
+              <View style={styles.idRow}>
+                <View style={styles.idCell}>
+                  <Text style={styles.requestLabel}>ПОЧАТОК</Text>
+                  <TextInput value={shiftStart} onChangeText={setShiftStart} placeholder="08:00" placeholderTextColor="#65768A" maxLength={5} style={styles.requestInput} />
+                </View>
+                <View style={styles.idCell}>
+                  <Text style={styles.requestLabel}>ЗАВЕРШЕННЯ</Text>
+                  <TextInput value={shiftEnd} onChangeText={setShiftEnd} placeholder="20:00" placeholderTextColor="#65768A" maxLength={5} style={styles.requestInput} />
+                </View>
+              </View>
+              <Text style={styles.requestLabel}>ДОДАТКОВА ІНФОРМАЦІЯ</Text>
+              <TextInput value={shiftNotes} onChangeText={setShiftNotes} placeholder="Місце збору, завдання та примітки…" placeholderTextColor="#65768A" multiline maxLength={1000} style={[styles.requestInput, styles.requestTextarea]} />
+              <TouchableOpacity style={[styles.requestSubmit, scheduleSaving && styles.disabled]} onPress={createShift} disabled={scheduleSaving}>
+                {scheduleSaving ? <ActivityIndicator color={BG} /> : <Text style={styles.requestSubmitText}>ДОДАТИ ДО ГРАФІКА</Text>}
+              </TouchableOpacity>
+            </View>
+          </>}
+          <View style={styles.requestHistoryHeader}>
+            <Text style={styles.requestHistoryTitle}>Заплановані зміни</Text>
+            <TouchableOpacity onPress={() => token && void loadSchedule(token, true)}><Text style={styles.requestRefresh}>ОНОВИТИ</Text></TouchableOpacity>
+          </View>
+          {scheduleLoading && schedule.shifts.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+          {!scheduleLoading && schedule.shifts.length === 0 ? <EmptyState text="Змін поки немає. Графік буде доступний після публікації командуванням." /> : null}
+          {schedule.shifts.map(item => {
+            const ownAssignment = item.assignments.find(assignment => assignment.isMine);
+            return <View key={item.id} style={styles.requestCard}>
+              <View style={styles.requestCardTop}>
+                <Text style={styles.requestCardType}>ЗМІНА №{item.id}</Text>
+                <Text style={styles.requestStatus}>{item.assignments.length} призначено</Text>
+              </View>
+              <Text style={styles.requestCardSubject}>{item.title}</Text>
+              <Text style={styles.requestCardDate}>{item.shiftDate.split("-").reverse().join(".")} · {item.startTime}–{item.endTime}{item.unit ? " · " + item.unit : ""}</Text>
+              {!!item.notes && <Text style={styles.requestCardMessage}>{item.notes}</Text>}
+              <Text style={styles.requestLabel}>ОСОБОВИЙ СКЛАД</Text>
+              {item.assignments.length === 0 ? <Text style={styles.requestCardDate}>Поки нікого не призначено</Text> : item.assignments.map(assignment => (
+                <View key={assignment.id} style={{ paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: "#26394C" }}>
+                  <Text style={styles.requestCardSubject}>{assignment.fullName}</Text>
+                  <Text style={styles.requestCardDate}>{assignment.rank || "Без звання"} · {assignment.serviceNumber} · {assignment.status === "scheduled" ? "Заплановано" : assignment.status === "on_duty" ? "На службі" : "Завершено"}</Text>
+                  {!!assignment.checkedInAt && <Text style={styles.requestCardDate}>Заступив: {assignment.checkedInAt}</Text>}
+                  {!!assignment.checkedOutAt && <Text style={styles.requestCardDate}>Завершив: {assignment.checkedOutAt}</Text>}
+                </View>
+              ))}
+              {ownAssignment?.status === "scheduled" && <TouchableOpacity style={styles.requestSubmit} onPress={() => void updateShiftAttendance(item.id, "in")} disabled={scheduleSaving}><Text style={styles.requestSubmitText}>ВІДМІТИТИ ЗАСТУПЛЕННЯ</Text></TouchableOpacity>}
+              {ownAssignment?.status === "on_duty" && <TouchableOpacity style={styles.requestSubmit} onPress={() => void updateShiftAttendance(item.id, "out")} disabled={scheduleSaving}><Text style={styles.requestSubmitText}>ЗАВЕРШИТИ СЛУЖБУ</Text></TouchableOpacity>}
+              {ownAssignment?.status === "completed" && <Text style={[styles.requestStatus, styles.requestApproved, { marginTop: 12 }]}>ЗМІНУ ЗАВЕРШЕНО</Text>}
+              {schedule.canManage && <View style={{ marginTop: 14 }}>
+                <Text style={styles.requestLabel}>ПРИЗНАЧИТИ ВІЙСЬКОВОСЛУЖБОВЦЯ</Text>
+                <TextInput value={assignmentNumbers[item.id] || ""} onChangeText={value => setAssignmentNumbers(current => ({ ...current, [item.id]: value }))} placeholder="SA-FZ-260012" placeholderTextColor="#65768A" autoCapitalize="characters" maxLength={32} style={styles.requestInput} />
+                <TouchableOpacity style={[styles.commandButton, scheduleSaving && styles.disabled]} onPress={() => void assignShift(item.id)} disabled={scheduleSaving}><Text style={styles.commandButtonText}>ДОДАТИ ДО ЗМІНИ</Text></TouchableOpacity>
+              </View>}
+            </View>;
+          })}
         </>}
 
         {activeTab === "Документи" && <>
@@ -682,9 +840,9 @@ export default function App() {
       </ScrollView>
 
       <View style={styles.tabBar}>
-        {(["Головна", "Новини", "Квиток", "Документи", "Рапорти", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
+        {(["Головна", "Новини", "Квиток", "Графік", "Документи", "Рапорти", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
           <TouchableOpacity key={tab} style={styles.tab} onPress={() => setActiveTab(tab)}>
-            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "§", "▧", "✉", "♙"][index]}</Text>
+            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "◷", "§", "▧", "✉", "♙"][index]}</Text>
             <Text style={[styles.tabLabel, activeTab === tab && styles.tabActive]}>{tab}</Text>
           </TouchableOpacity>
         ))}
