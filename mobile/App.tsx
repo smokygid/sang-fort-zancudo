@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelRequest, Profile, ServiceSchedule, ServiceShift } from "./src/api";
+import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelRequest, Profile, ServiceSchedule } from "./src/api";
 
 const GOLD = "#D2AE58";
 const BG = "#07111D";
@@ -135,7 +135,9 @@ export default function App() {
         if (!active || !update?.version || !update.downloadUrl || !isNewerVersion(update.version, APP_VERSION)) return;
         if (!/^https:\/\//i.test(update.downloadUrl)) return;
         const openUpdate = () => { void Linking.openURL(update.downloadUrl); };
-        const message = `Доступна версія ${update.version}.\n\n${update.releaseNotes || "Покращення та виправлення роботи SANG Mobile."}`;
+        const message = `Доступна версія ${update.version}.
+
+${update.releaseNotes || "Покращення та виправлення роботи SANG Mobile."}`;
         if (update.forceUpdate) {
           Alert.alert("ОБОВ’ЯЗКОВЕ ОНОВЛЕННЯ", message, [{ text: "ОНОВИТИ", onPress: openUpdate }], { cancelable: false });
         } else {
@@ -296,9 +298,9 @@ export default function App() {
 
   const createShift = async () => {
     if (!token || scheduleSaving) return;
-    if (shiftTitle.trim().length < 3 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(shiftDate) ||
-        !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(shiftStart) ||
-        !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(shiftEnd) || shiftStart === shiftEnd) {
+    if (shiftTitle.trim().length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(shiftDate) ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(shiftStart) ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(shiftEnd) || shiftStart === shiftEnd) {
       Alert.alert("Перевірте дані", "Вкажіть назву, дату у форматі РРРР-ММ-ДД та коректний час початку й завершення.");
       return;
     }
@@ -568,7 +570,9 @@ export default function App() {
               ["▣", "Мій квиток", "Електронне посвідчення", "Квиток" as Tab],
               ["▤", "Новини", "Повідомлення командування", "Новини" as Tab],
               ["♙", "Мій профіль", "Особисті дані та служба", "Профіль" as Tab],
-              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],\n              ["◷", "Графік служби", "Чергові зміни та патрулі", "Графік" as Tab],\n              ["§", "Документи", "Статутні матеріали та порядок служби", "Документи" as Tab],
+              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],
+              ["◷", "Графік служби", "Чергові зміни та патрулі", "Графік" as Tab],
+              ["§", "Документи", "Статутні матеріали та порядок служби", "Документи" as Tab],
             ].map(([icon, title, subtitle, tab]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => setActiveTab(tab as Tab)}>
                 <Text style={styles.shortcutIcon}>{icon}</Text><Text style={styles.shortcutTitle}>{title}</Text><Text style={styles.shortcutSubtitle}>{subtitle}</Text>
