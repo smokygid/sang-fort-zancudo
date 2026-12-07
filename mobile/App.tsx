@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   logoutText: { color: "#E49A9A", fontSize: 9, letterSpacing: 1, fontWeight: "900" },
   disclaimer: { color: "#647487", textAlign: "center", fontSize: 7, letterSpacing: 1.1, marginTop: 20 },
   mainScroll: { flex: 1 },
-  tabBar: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 100, elevation: 20, flexDirection: "row", height: 72, backgroundColor: "#0B1724", borderTopWidth: 2, borderTopColor: GOLD, paddingTop: 8, paddingBottom: Platform.OS === "android" ? 10 : 5 },
+  tabBar: { position: "absolute", left: 0, right: 0, bottom: Platform.OS === "android" ? 28 : 0, zIndex: 100, elevation: 20, flexDirection: "row", height: 72, backgroundColor: "#0B1724", borderTopWidth: 2, borderTopColor: GOLD, paddingTop: 8, paddingBottom: Platform.OS === "android" ? 6 : 5 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },
   tabIcon: { color: MUTED, fontSize: 19, marginBottom: 3 },
   tabLabel: { color: MUTED, fontSize: 8 },
