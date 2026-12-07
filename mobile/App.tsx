@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { api, ChatMessage, NewsItem, Profile } from "./src/api";
+import { api, ChatMessage, NewsItem, PersonnelRequest, Profile } from "./src/api";
 
 const GOLD = "#D2AE58";
 const BG = "#07111D";
@@ -44,7 +44,7 @@ function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
-type Tab = "Головна" | "Новини" | "Квиток" | "Сповіщення" | "Чат" | "Профіль";
+type Tab = "Головна" | "Новини" | "Квиток" | "Рапорти" | "Чат" | "Профіль";
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -54,6 +54,13 @@ export default function App() {
   const [chatDraft, setChatDraft] = useState("");
   const [chatSending, setChatSending] = useState(false);
   const [chatLoading, setChatLoading] = useState(false);
+  const [requests, setRequests] = useState<PersonnelRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [requestType, setRequestType] = useState<PersonnelRequest["type"]>("leave");
+  const [requestSubject, setRequestSubject] = useState("");
+  const [requestMessage, setRequestMessage] = useState("");
+  const [requestDate, setRequestDate] = useState("");
+  const [requestSending, setRequestSending] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("Головна");
   const [serviceId, setServiceId] = useState("");
   const [password, setPassword] = useState("");
@@ -213,6 +220,60 @@ export default function App() {
     const timer = setInterval(() => { void loadChat(token); }, 7000);
     return () => clearInterval(timer);
   }, [activeTab, token, loadChat]);
+
+  const loadRequests = useCallback(async (sessionToken: string, showLoader = false) => {
+    if (showLoader) setRequestsLoading(true);
+    try {
+      const items = await api.requests(sessionToken);
+      setRequests(items);
+    } catch (e) {
+      if (showLoader) Alert.alert("Рапорти недоступні", e instanceof Error ? e.message : "Спробуйте пізніше.");
+    } finally {
+      if (showLoader) setRequestsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "Рапорти" || !token) return;
+    void loadRequests(token, true);
+  }, [activeTab, token, loadRequests]);
+
+  const submitPersonnelRequest = async () => {
+    if (!token || requestSending) return;
+    const subject = requestSubject.trim();
+    const message = requestMessage.trim();
+    const desiredDate = requestDate.trim();
+    if (subject.length < 3) {
+      Alert.alert("Перевірте тему", "Вкажіть тему щонайменше з 3 символів.");
+      return;
+    }
+    if (message.length < 10) {
+      Alert.alert("Перевірте текст", "Текст рапорту має містити щонайменше 10 символів.");
+      return;
+    }
+    if (desiredDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(desiredDate)) {
+      Alert.alert("Некоректна дата", "Вкажіть дату у форматі РРРР-ММ-ДД або залиште поле порожнім.");
+      return;
+    }
+    setRequestSending(true);
+    try {
+      const saved = await api.submitRequest(token, {
+        type: requestType,
+        subject,
+        message,
+        ...(desiredDate ? { desiredDate } : {}),
+      });
+      setRequests(current => [saved, ...current.filter(item => item.id !== saved.id)]);
+      setRequestSubject("");
+      setRequestMessage("");
+      setRequestDate("");
+      Alert.alert("Рапорт відправлено", "Звернення зареєстровано та передано на розгляд командуванню.");
+    } catch (e) {
+      Alert.alert("Не вдалося відправити", e instanceof Error ? e.message : "Спробуйте ще раз.");
+    } finally {
+      setRequestSending(false);
+    }
+  };
 
   const sendChat = async () => {
     const message = chatDraft.trim();
@@ -375,7 +436,7 @@ export default function App() {
               ["▣", "Мій квиток", "Електронне посвідчення", "Квиток" as Tab],
               ["▤", "Новини", "Повідомлення командування", "Новини" as Tab],
               ["♙", "Мій профіль", "Особисті дані та служба", "Профіль" as Tab],
-              ["♢", "Сповіщення", "Системні повідомлення", "Сповіщення" as Tab],
+              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],
             ].map(([icon, title, subtitle, tab]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => setActiveTab(tab as Tab)}>
                 <Text style={styles.shortcutIcon}>{icon}</Text><Text style={styles.shortcutTitle}>{title}</Text><Text style={styles.shortcutSubtitle}>{subtitle}</Text>
@@ -442,10 +503,55 @@ export default function App() {
           <Text style={styles.chatCounter}>{chatDraft.length}/1000 · Оновлення автоматично кожні 7 секунд</Text>
         </>}
 
-        {activeTab === "Сповіщення" && <>
-          <SectionHeading kicker="PERSONNEL ALERTS" title="Сповіщення" />
-          <EmptyState text="Нові системні сповіщення з'являться тут після підключення мобільного центру повідомлень." />
+        {activeTab === "Рапорти" && <>
+          <SectionHeading kicker="PERSONNEL SERVICES" title="Рапорти та заяви" />
+          <Text style={styles.requestHint}>Створіть службове звернення. Воно буде доступне вам у цій історії, а командування зможе розглянути його.</Text>
+          <View style={styles.requestForm}>
+            <Text style={styles.requestLabel}>ТИП ЗВЕРНЕННЯ</Text>
+            <View style={styles.requestTypes}>
+              {([
+                ["leave", "Відпустка"],
+                ["transfer", "Переведення"],
+                ["promotion", "Підвищення"],
+                ["dismissal", "Звільнення"],
+                ["other", "Інше"],
+              ] as [PersonnelRequest["type"], string][]).map(([value, label]) => (
+                <TouchableOpacity key={value} style={[styles.requestType, requestType === value && styles.requestTypeActive]} onPress={() => setRequestType(value)}>
+                  <Text style={[styles.requestTypeText, requestType === value && styles.requestTypeTextActive]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={styles.requestLabel}>ТЕМА</Text>
+            <TextInput value={requestSubject} onChangeText={setRequestSubject} placeholder="Наприклад: Рапорт на щорічну відпустку" placeholderTextColor="#65768A" maxLength={120} style={styles.requestInput} />
+            <Text style={styles.requestLabel}>БАЖАНА ДАТА (НЕОБОВ’ЯЗКОВО)</Text>
+            <TextInput value={requestDate} onChangeText={setRequestDate} placeholder="РРРР-ММ-ДД" placeholderTextColor="#65768A" maxLength={10} style={styles.requestInput} />
+            <Text style={styles.requestLabel}>ТЕКСТ РАПОРТУ</Text>
+            <TextInput value={requestMessage} onChangeText={setRequestMessage} placeholder="Опишіть ваше звернення детальніше…" placeholderTextColor="#65768A" multiline maxLength={3000} textAlignVertical="top" style={[styles.requestInput, styles.requestTextarea]} />
+            <Text style={styles.requestCounter}>{requestMessage.length}/3000 символів</Text>
+            <TouchableOpacity style={[styles.requestSubmit, requestSending && styles.disabled]} onPress={submitPersonnelRequest} disabled={requestSending}>
+              {requestSending ? <ActivityIndicator color={BG} /> : <Text style={styles.requestSubmitText}>ВІДПРАВИТИ РАПОРТ</Text>}
+            </TouchableOpacity>
+          </View>
+          <View style={styles.requestHistoryHeader}>
+            <Text style={styles.requestHistoryTitle}>Мої звернення</Text>
+            <TouchableOpacity onPress={() => token && void loadRequests(token, true)}><Text style={styles.requestRefresh}>ОНОВИТИ</Text></TouchableOpacity>
+          </View>
+          {requestsLoading && requests.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+          {!requestsLoading && requests.length === 0 ? <EmptyState text="Ви ще не надсилали рапортів." /> : null}
+          {requests.map(item => (
+            <View key={item.id} style={styles.requestCard}>
+              <View style={styles.requestCardTop}>
+                <Text style={styles.requestCardType}>{requestTypeLabel(item.type)}</Text>
+                <Text style={[styles.requestStatus, item.status === "approved" ? styles.requestApproved : item.status === "rejected" ? styles.requestRejected : styles.requestPending]}>{requestStatusLabel(item.status)}</Text>
+              </View>
+              <Text style={styles.requestCardSubject}>{item.subject}</Text>
+              <Text style={styles.requestCardDate}>№{item.id} · {item.createdAt}{item.desiredDate ? " · Бажана дата: " + item.desiredDate : ""}</Text>
+              <Text style={styles.requestCardMessage}>{item.message}</Text>
+              {!!item.reviewNote && <View style={styles.requestReview}><Text style={styles.requestReviewLabel}>ВІДПОВІДЬ КОМАНДУВАННЯ</Text><Text style={styles.requestCardMessage}>{item.reviewNote}</Text></View>}
+            </View>
+          ))}
         </>}
+
 
         {activeTab === "Профіль" && <>
           <SectionHeading kicker="PERSONNEL PROFILE" title="Мій профіль" />
@@ -468,15 +574,22 @@ export default function App() {
       </ScrollView>
 
       <View style={styles.tabBar}>
-        {(["Головна", "Новини", "Квиток", "Сповіщення", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
+        {(["Головна", "Новини", "Квиток", "Рапорти", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
           <TouchableOpacity key={tab} style={styles.tab} onPress={() => setActiveTab(tab)}>
-            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "♢", "✉", "♙"][index]}</Text>
+            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "▧", "✉", "♙"][index]}</Text>
             <Text style={[styles.tabLabel, activeTab === tab && styles.tabActive]}>{tab}</Text>
           </TouchableOpacity>
         ))}
       </View>
     </SafeAreaView>
   );
+}
+
+function requestTypeLabel(type: PersonnelRequest["type"]): string {
+  return ({ leave: "Відпустка", transfer: "Переведення", promotion: "Підвищення", dismissal: "Звільнення", other: "Інше звернення" })[type];
+}
+function requestStatusLabel(status: PersonnelRequest["status"]): string {
+  return ({ pending: "На розгляді", approved: "Одобрено", rejected: "Відхилено" })[status];
 }
 
 function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
@@ -577,6 +690,34 @@ const styles = StyleSheet.create({
   tabIcon: { color: MUTED, fontSize: 19, marginBottom: 3 },
   tabLabel: { color: MUTED, fontSize: 8 },
   tabActive: { color: GOLD },
+  requestHint: { color: MUTED, fontSize: 10, lineHeight: 16, marginBottom: 12 },
+  requestForm: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#26394C", borderRadius: 15, padding: 13, marginBottom: 18 },
+  requestLabel: { color: "#AAB6C4", fontSize: 8, letterSpacing: 1, fontWeight: "800", marginTop: 12, marginBottom: 7 },
+  requestTypes: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  requestType: { borderWidth: 1, borderColor: "#35495F", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 9, backgroundColor: "#091522" },
+  requestTypeActive: { borderColor: GOLD, backgroundColor: "#2B2A22" },
+  requestTypeText: { color: MUTED, fontSize: 9, fontWeight: "700" },
+  requestTypeTextActive: { color: GOLD },
+  requestInput: { color: "#F1F4F7", backgroundColor: "#091522", borderWidth: 1, borderColor: "#30445A", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 11, fontSize: 11 },
+  requestTextarea: { minHeight: 112, maxHeight: 180 },
+  requestCounter: { color: MUTED, fontSize: 8, textAlign: "right", marginTop: 5 },
+  requestSubmit: { backgroundColor: GOLD, minHeight: 46, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  requestSubmitText: { color: BG, fontSize: 9, letterSpacing: 1, fontWeight: "900" },
+  requestHistoryHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  requestHistoryTitle: { color: "#F1F4F7", fontSize: 15, fontWeight: "800" },
+  requestRefresh: { color: GOLD, fontSize: 8, fontWeight: "900", letterSpacing: 1 },
+  requestCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#203247", borderRadius: 13, padding: 12, marginBottom: 9 },
+  requestCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  requestCardType: { color: GOLD, fontSize: 8, fontWeight: "900", letterSpacing: 0.8 },
+  requestStatus: { fontSize: 8, fontWeight: "800" },
+  requestPending: { color: "#E7C878" },
+  requestApproved: { color: "#83D4A0" },
+  requestRejected: { color: "#E49A9A" },
+  requestCardSubject: { color: "#F1F4F7", fontSize: 12, fontWeight: "800", lineHeight: 17 },
+  requestCardDate: { color: MUTED, fontSize: 8, marginTop: 5 },
+  requestCardMessage: { color: "#D3DCE5", fontSize: 10, lineHeight: 16, marginTop: 8 },
+  requestReview: { borderTopWidth: 1, borderTopColor: "#30445A", marginTop: 10, paddingTop: 9 },
+  requestReviewLabel: { color: GOLD, fontSize: 8, fontWeight: "900", letterSpacing: 0.8 },
   chatHint: { color: MUTED, fontSize: 10, lineHeight: 16, marginBottom: 12 },
   chatMessage: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#203247", borderRadius: 12, padding: 11, marginBottom: 8 },
   chatMessageTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
