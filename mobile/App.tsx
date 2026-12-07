@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelRequest, Profile, ServiceSchedule } from "./src/api";
+import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelDirectoryItem, PersonnelRequest, Profile, ServiceSchedule } from "./src/api";
 
 const GOLD = "#D2AE58";
 const BG = "#07111D";
@@ -44,7 +44,7 @@ function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
-type Tab = "Головна" | "Новини" | "Квиток" | "Графік" | "Документи" | "Рапорти" | "Чат" | "Профіль" | "Командування";
+type Tab = "Головна" | "Новини" | "Квиток" | "Графік" | "Особовий склад" | "Документи" | "Рапорти" | "Чат" | "Профіль" | "Командування";
 
 const DOCUMENTS = [
   { code: "REF-001", category: "ЗАГАЛЬНЕ", title: "Загальні положення SANG", description: "Призначення Національної гвардії, основні принципи служби та загальна структура.", url: "https://sang-fort-zancudo.pages.dev/about.html" },
@@ -66,6 +66,12 @@ export default function App() {
   const [requests, setRequests] = useState<PersonnelRequest[]>([]);
   const [adminRequests, setAdminRequests] = useState<AdminPersonnelRequest[]>([]);
   const [schedule, setSchedule] = useState<ServiceSchedule>({ canManage: false, shifts: [] });
+  const [personnel, setPersonnel] = useState<PersonnelDirectoryItem[]>([]);
+  const [personnelUnits, setPersonnelUnits] = useState<string[]>([]);
+  const [personnelLoading, setPersonnelLoading] = useState(false);
+  const [personnelSearch, setPersonnelSearch] = useState("");
+  const [personnelUnit, setPersonnelUnit] = useState("");
+  const [selectedPersonnel, setSelectedPersonnel] = useState<PersonnelDirectoryItem | null>(null);
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [shiftTitle, setShiftTitle] = useState("");
@@ -279,6 +285,27 @@ ${update.releaseNotes || "Покращення та виправлення ро�
     if (activeTab !== "Командування" || !token || String(profile?.serviceNumber || "").trim().toUpperCase() !== "SA-FZ-260001") return;
     void loadAdminRequests(token, true);
   }, [activeTab, token, profile?.serviceNumber, loadAdminRequests]);
+
+  const loadPersonnel = useCallback(async (sessionToken: string, search = "", unit = "", showLoader = false) => {
+    if (showLoader) setPersonnelLoading(true);
+    try {
+      const result = await api.personnelDirectory(sessionToken, search, unit);
+      setPersonnel(result.personnel);
+      setPersonnelUnits(result.units);
+    } catch (e) {
+      Alert.alert("Особовий склад", e instanceof Error ? e.message : "Не вдалося завантажити особовий склад.");
+    } finally {
+      if (showLoader) setPersonnelLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "Особовий склад" || !token) return;
+    const timer = setTimeout(() => {
+      void loadPersonnel(token, personnelSearch, personnelUnit, personnel.length === 0);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, token, personnelSearch, personnelUnit, personnel.length, loadPersonnel]);
 
   const loadSchedule = useCallback(async (sessionToken: string, showLoader = false) => {
     if (showLoader) setScheduleLoading(true);
@@ -572,6 +599,7 @@ ${update.releaseNotes || "Покращення та виправлення ро�
               ["♙", "Мій профіль", "Особисті дані та служба", "Профіль" as Tab],
               ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],
               ["◷", "Графік служби", "Чергові зміни та патрулі", "Графік" as Tab],
+              ["♙", "Особовий склад", "Пошук військовослужбовців і командування", "Особовий склад" as Tab],
               ["§", "Документи", "Статутні матеріали та порядок служби", "Документи" as Tab],
             ].map(([icon, title, subtitle, tab]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => setActiveTab(tab as Tab)}>
@@ -674,6 +702,58 @@ ${update.releaseNotes || "Покращення та виправлення ро�
               </View>}
             </View>;
           })}
+        </>}
+
+        {activeTab === "Особовий склад" && <>
+          {selectedPersonnel ? <>
+            <TouchableOpacity onPress={() => setSelectedPersonnel(null)} style={{ marginBottom: 18 }}>
+              <Text style={{ color: GOLD, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>‹ ПОВЕРНУТИСЯ ДО СПИСКУ</Text>
+            </TouchableOpacity>
+            <SectionHeading kicker="PERSONNEL RECORD" title="Профіль військовослужбовця" />
+            <View style={styles.profileCard}>
+              <View style={styles.avatar}><Text style={styles.avatarText}>{(selectedPersonnel.fullName || "S").slice(0, 1).toUpperCase()}</Text></View>
+              <Text style={styles.profileName}>{selectedPersonnel.fullName}</Text>
+              <Text style={styles.profileRank}>{selectedPersonnel.rank || "Звання не вказано"}</Text>
+              <View style={styles.profileDivider} />
+              <ProfileLine label="Військовий номер" value={selectedPersonnel.serviceNumber} />
+              <ProfileLine label="Підрозділ" value={selectedPersonnel.unit || "Не вказано"} />
+              <ProfileLine label="Статус служби" value={selectedPersonnel.serviceStatus || "Не вказано"} />
+              <ProfileLine label="Системна роль" value={selectedPersonnel.roleLabel} />
+            </View>
+          </> : <>
+            <SectionHeading kicker="SANG PERSONNEL REGISTRY" title="Особовий склад" />
+            <Text style={styles.requestHint}>Довідник активного особового складу SANG. Знайдіть військовослужбовця за ім’ям, військовим номером, званням або підрозділом.</Text>
+            <TextInput
+              value={personnelSearch}
+              onChangeText={setPersonnelSearch}
+              placeholder="Пошук за ім’ям або номером…"
+              placeholderTextColor="#65768A"
+              autoCapitalize="none"
+              style={styles.requestInput}
+            />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12, marginBottom: 14 }}>
+              {["", ...personnelUnits].map(item => (
+                <TouchableOpacity key={item || "all-units"} onPress={() => setPersonnelUnit(item)} style={{ borderWidth: 1, borderColor: personnelUnit === item ? GOLD : "#30445A", backgroundColor: personnelUnit === item ? "#2A261B" : PANEL, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 }}>
+                  <Text style={{ color: personnelUnit === item ? GOLD : MUTED, fontSize: 9, fontWeight: "700" }}>{item || "УСІ ПІДРОЗДІЛИ"}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={{ color: MUTED, fontSize: 9, letterSpacing: 1, marginBottom: 10 }}>ЗНАЙДЕНО: {personnel.length}</Text>
+            {personnelLoading && personnel.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 24 }} /> : null}
+            {personnel.map(item => (
+              <TouchableOpacity key={item.serviceNumber} style={styles.documentCard} onPress={() => setSelectedPersonnel(item)} accessibilityRole="button">
+                <View style={styles.documentTop}>
+                  <Text style={styles.documentCode}>{item.serviceNumber}</Text>
+                  <Text style={styles.documentCategory}>{item.unit || "БЕЗ ПІДРОЗДІЛУ"}</Text>
+                </View>
+                <Text style={styles.documentTitle}>{item.fullName}</Text>
+                <Text style={styles.documentDescription}>{item.rank || "Звання не вказано"}</Text>
+                {!!item.serviceStatus && <Text style={styles.documentDescription}>Статус: {item.serviceStatus}</Text>}
+                <Text style={styles.documentOpen}>ПЕРЕГЛЯНУТИ ПРОФІЛЬ ›</Text>
+              </TouchableOpacity>
+            ))}
+            {!personnelLoading && personnel.length === 0 && <EmptyState text="За вашим запитом нікого не знайдено." />}
+          </>}
         </>}
 
         {activeTab === "Документи" && <>
