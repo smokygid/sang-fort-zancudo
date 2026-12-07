@@ -1,6 +1,6 @@
 {
-  "version": "1.0.3",
-  "downloadUrl": "https://expo.dev/artifacts/eas/O9rF4YlkUEkImiT8zp8KoXZ4HHwCNkb5rawJFonb8fs.apk",
-  "releaseNotes": "Додано спільний чат для авторизованих користувачів. Оновлення обов’язкове.",
+  "version": "1.0.4",
+  "downloadUrl": "https://expo.dev/artifacts/eas/zXVp01FRzTyUtd8mh3OaDeH_Xd_OyustAI4zEt-SD_s.apk",
+  "releaseNotes": "Виправлено повторну появу повідомлення про оновлення. Покращено перевірку версії програми.",
   "forceUpdate": true
 }
