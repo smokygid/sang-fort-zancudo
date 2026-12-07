@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { api, ChatMessage, NewsItem, PersonnelRequest, Profile } from "./src/api";
+import { api, AdminPersonnelRequest, ChatMessage, NewsItem, PersonnelRequest, Profile } from "./src/api";
 
 const GOLD = "#D2AE58";
 const BG = "#07111D";
@@ -44,7 +44,7 @@ function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
-type Tab = "Головна" | "Новини" | "Квиток" | "Рапорти" | "Чат" | "Профіль";
+type Tab = "Головна" | "Новини" | "Квиток" | "Рапорти" | "Чат" | "Профіль" | "Командування";
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -55,6 +55,10 @@ export default function App() {
   const [chatSending, setChatSending] = useState(false);
   const [chatLoading, setChatLoading] = useState(false);
   const [requests, setRequests] = useState<PersonnelRequest[]>([]);
+  const [adminRequests, setAdminRequests] = useState<AdminPersonnelRequest[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminNotes, setAdminNotes] = useState<Record<number, string>>({});
+  const [reviewingId, setReviewingId] = useState<number | null>(null);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [requestType, setRequestType] = useState<PersonnelRequest["type"]>("leave");
   const [requestSubject, setRequestSubject] = useState("");
@@ -238,6 +242,36 @@ export default function App() {
     if (activeTab !== "Рапорти" || !token) return;
     void loadRequests(token, true);
   }, [activeTab, token, loadRequests]);
+
+  const loadAdminRequests = useCallback(async (sessionToken: string, showLoader = false) => {
+    if (showLoader) setAdminLoading(true);
+    try {
+      setAdminRequests(await api.adminRequests(sessionToken));
+    } catch (e) {
+      if (showLoader) Alert.alert("Кабінет командування", e instanceof Error ? e.message : "Не вдалося завантажити рапорти.");
+    } finally {
+      if (showLoader) setAdminLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "Командування" || !token || profile?.serviceNumber !== "SA-FZ-260001") return;
+    void loadAdminRequests(token, true);
+  }, [activeTab, token, profile?.serviceNumber, loadAdminRequests]);
+
+  const reviewPersonnelRequest = async (item: AdminPersonnelRequest, status: "approved" | "rejected") => {
+    if (!token || reviewingId !== null) return;
+    setReviewingId(item.id);
+    try {
+      await api.reviewRequest(token, item.id, status, adminNotes[item.id] || "");
+      setAdminRequests(current => current.map(row => row.id === item.id ? { ...row, status, reviewNote: adminNotes[item.id] || null } : row));
+      Alert.alert("Рішення збережено", status === "approved" ? "Рапорт схвалено." : "Рапорт відхилено.");
+    } catch (e) {
+      Alert.alert("Не вдалося зберегти", e instanceof Error ? e.message : "Спробуйте ще раз.");
+    } finally {
+      setReviewingId(null);
+    }
+  };
 
   const submitPersonnelRequest = async () => {
     if (!token || requestSending) return;
@@ -554,6 +588,41 @@ export default function App() {
         </>}
 
 
+        {activeTab === "Командування" && profile?.serviceNumber === "SA-FZ-260001" && <>
+          <SectionHeading kicker="COMMAND CENTER" title="Розгляд рапортів" />
+          <Text style={styles.requestHint}>Службові звернення всіх військовослужбовців. Рішення доступне лише уповноваженому обліковому запису.</Text>
+          <View style={styles.requestHistoryHeader}>
+            <Text style={styles.requestHistoryTitle}>Вхідні звернення ({adminRequests.filter(item => item.status === "pending").length} очікують)</Text>
+            <TouchableOpacity onPress={() => token && void loadAdminRequests(token, true)}><Text style={styles.requestRefresh}>ОНОВИТИ</Text></TouchableOpacity>
+          </View>
+          {adminLoading && adminRequests.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+          {!adminLoading && adminRequests.length === 0 ? <EmptyState text="Наразі звернень немає." /> : null}
+          {adminRequests.map(item => <View key={item.id} style={styles.requestCard}>
+            <View style={styles.requestCardTop}>
+              <Text style={styles.requestCardType}>№{item.id} · {requestTypeLabel(item.type)}</Text>
+              <Text style={[styles.requestStatus, item.status === "approved" ? styles.requestApproved : item.status === "rejected" ? styles.requestRejected : styles.requestPending]}>{requestStatusLabel(item.status)}</Text>
+            </View>
+            <Text style={styles.requestCardSubject}>{item.subject}</Text>
+            <Text style={styles.requestCardDate}>{item.fullName} · {item.serviceNumber}</Text>
+            <Text style={styles.requestCardDate}>{item.rank || "Без звання"} · {item.unit || "Підрозділ не вказано"} · {item.createdAt}</Text>
+            {!!item.desiredDate && <Text style={styles.requestCardDate}>Бажана дата: {item.desiredDate}</Text>}
+            <Text style={styles.requestCardMessage}>{item.message}</Text>
+            {!!item.reviewNote && <View style={styles.requestReview}><Text style={styles.requestReviewLabel}>КОМЕНТАР ДО РІШЕННЯ</Text><Text style={styles.requestCardMessage}>{item.reviewNote}</Text></View>}
+            {item.status === "pending" && <>
+              <Text style={styles.requestLabel}>КОМЕНТАР (НЕОБОВ’ЯЗКОВО)</Text>
+              <TextInput value={adminNotes[item.id] || ""} onChangeText={value => setAdminNotes(current => ({ ...current, [item.id]: value }))} placeholder="Додайте пояснення до рішення…" placeholderTextColor="#65768A" multiline maxLength={1000} style={styles.requestInput} />
+              <View style={styles.adminActions}>
+                <TouchableOpacity style={[styles.adminApprove, reviewingId === item.id && styles.disabled]} disabled={reviewingId !== null} onPress={() => void reviewPersonnelRequest(item, "approved")}>
+                  <Text style={styles.adminActionText}>{reviewingId === item.id ? "ЗБЕРЕЖЕННЯ…" : "СХВАЛИТИ"}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.adminReject, reviewingId === item.id && styles.disabled]} disabled={reviewingId !== null} onPress={() => void reviewPersonnelRequest(item, "rejected")}>
+                  <Text style={styles.adminActionText}>ВІДХИЛИТИ</Text>
+                </TouchableOpacity>
+              </View>
+            </>}
+          </View>)}
+        </>}
+
         {activeTab === "Профіль" && <>
           <SectionHeading kicker="PERSONNEL PROFILE" title="Мій профіль" />
           <View style={styles.profileCard}>
@@ -567,6 +636,9 @@ export default function App() {
             <ProfileLine label="Статус служби" value={profile.serviceStatus || "Не вказано"} />
             <ProfileLine label="Останнє оновлення" value={profile.updatedAt || "—"} />
           </View>
+          {profile.serviceNumber === "SA-FZ-260001" && <TouchableOpacity style={styles.commandButton} onPress={() => setActiveTab("Командування")}>
+            <Text style={styles.commandButtonText}>КАБІНЕТ КОМАНДУВАННЯ · РОЗГЛЯД РАПОРТІВ</Text>
+          </TouchableOpacity>}
           <TouchableOpacity style={styles.logoutButton} onPress={() => Alert.alert("Вийти з акаунта?", "Поточну мобільну сесію буде завершено.", [{text:"Скасувати",style:"cancel"},{text:"Вийти",style:"destructive",onPress:signOut}])}>
             <Text style={styles.logoutText}>ЗАВЕРШИТИ СЕСІЮ</Text>
           </TouchableOpacity>
@@ -719,6 +791,12 @@ const styles = StyleSheet.create({
   requestCardMessage: { color: "#D3DCE5", fontSize: 10, lineHeight: 16, marginTop: 8 },
   requestReview: { borderTopWidth: 1, borderTopColor: "#30445A", marginTop: 10, paddingTop: 9 },
   requestReviewLabel: { color: GOLD, fontSize: 8, fontWeight: "900", letterSpacing: 0.8 },
+  commandButton: { borderWidth: 1, borderColor: GOLD, borderRadius: 11, padding: 15, alignItems: "center", marginTop: 15, backgroundColor: "#28271F" },
+  commandButtonText: { color: GOLD, fontSize: 9, letterSpacing: 0.8, fontWeight: "900", textAlign: "center" },
+  adminActions: { flexDirection: "row", gap: 8, marginTop: 10 },
+  adminApprove: { flex: 1, backgroundColor: "#244936", borderRadius: 9, padding: 12, alignItems: "center" },
+  adminReject: { flex: 1, backgroundColor: "#542D35", borderRadius: 9, padding: 12, alignItems: "center" },
+  adminActionText: { color: "#F1F4F7", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
   chatHint: { color: MUTED, fontSize: 10, lineHeight: 16, marginBottom: 12 },
   chatMessage: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#203247", borderRadius: 12, padding: 11, marginBottom: 8 },
   chatMessageTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
