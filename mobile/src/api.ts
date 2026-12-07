@@ -71,6 +71,23 @@ export type ServiceSchedule = {
   shifts: ServiceShift[];
 };
 
+export type PersonnelDirectoryItem = {
+  serviceNumber: string;
+  fullName: string;
+  rank: string;
+  unit: string;
+  serviceStatus: string;
+  accountRole: string;
+  roleLabel: string;
+  updatedAt?: string | null;
+};
+
+export type PersonnelDirectory = {
+  personnel: PersonnelDirectoryItem[];
+  units: string[];
+  total: number;
+};
+
 export type NewsItem = {
   id: number;
   title: string;
@@ -206,6 +223,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ action: "check-out", shiftId }),
     });
+  },
+
+  async personnelDirectory(token: string, search = "", unit = ""): Promise<PersonnelDirectory> {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("q", search.trim());
+    if (unit.trim()) params.set("unit", unit.trim());
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    const result = await request<{ success: true; personnel: PersonnelDirectoryItem[]; units: string[]; total: number }>(`/api/personnel${suffix}`, token);
+    return { personnel: result.personnel || [], units: result.units || [], total: result.total || 0 };
   },
 
   async news(): Promise<NewsItem[]> {
