@@ -169,9 +169,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (action === "check-in" || action === "check-out") {
+      const shiftId = Number(body.shiftId);
+      if (!Number.isSafeInteger(shiftId) || shiftId < 1) {
+        return json({ message: "Некоректний номер зміни." }, 400);
+      }
       const assignment = await env.DB.prepare(
         "SELECT id, status FROM service_shift_assignments WHERE shift_id=? AND account_id=? LIMIT 1"
-      ).bind(Number(body.shiftId), auth.account.id).first();
+      ).bind(shiftId, auth.account.id).first();
       if (!assignment) return json({ message: "Це чергування не призначене вам." }, 404);
 
       if (action === "check-in") {
