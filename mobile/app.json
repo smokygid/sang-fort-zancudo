@@ -2,7 +2,7 @@
   "expo": {
     "name": "SANG Mobile",
     "slug": "sang-mobile",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "scheme": "sangmobile",
@@ -15,7 +15,7 @@
       "adaptiveIcon": {
         "backgroundColor": "#07111D"
       },
-      "versionCode": 8
+      "versionCode": 9
     },
     "extra": {
       "websiteUrl": "https://sang-fort-zancudo.pages.dev",
