@@ -255,7 +255,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (activeTab !== "Командування" || !token || profile?.serviceNumber !== "SA-FZ-260001") return;
+    if (activeTab !== "Командування" || !token || String(profile?.serviceNumber || "").trim().toUpperCase() !== "SA-FZ-260001") return;
     void loadAdminRequests(token, true);
   }, [activeTab, token, profile?.serviceNumber, loadAdminRequests]);
 
@@ -540,7 +540,10 @@ export default function App() {
 
         {activeTab === "Рапорти" && <>
           <SectionHeading kicker="PERSONNEL SERVICES" title="Рапорти та заяви" />
-          <Text style={styles.requestHint}>Створіть службове звернення та відстежуйте його статус у цій історії. Розгляд командуванням буде підключено окремим етапом.</Text>
+          {String(profile.serviceNumber || "").trim().toUpperCase() === "SA-FZ-260001" && <TouchableOpacity style={styles.commandButton} onPress={() => setActiveTab("Командування")}>
+            <Text style={styles.commandButtonText}>КАБІНЕТ КОМАНДУВАННЯ · РОЗГЛЯД РАПОРТІВ</Text>
+          </TouchableOpacity>}
+          <Text style={styles.requestHint}>Створіть службове звернення та відстежуйте його статус у цій історії. Керівництво може переглядати та опрацьовувати рапорти безпосередньо в цьому розділі.</Text>
           <View style={styles.requestForm}>
             <Text style={styles.requestLabel}>ТИП ЗВЕРНЕННЯ</Text>
             <View style={styles.requestTypes}>
