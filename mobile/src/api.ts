@@ -14,6 +14,14 @@ export type Profile = {
   updatedAt?: string | null;
 };
 
+export type ChatMessage = {
+  id: number;
+  message: string;
+  authorName: string;
+  rank: string;
+  createdAt: string;
+};
+
 export type NewsItem = {
   id: number;
   title: string;
@@ -66,6 +74,19 @@ export const api = {
   async profile(token: string): Promise<Profile> {
     const result = await request<{ success: true; profile: Profile }>("/api/profile", token);
     return result.profile;
+  },
+
+  async chat(token: string): Promise<ChatMessage[]> {
+    const result = await request<{ success: true; messages: ChatMessage[] }>("/api/chat", token);
+    return result.messages || [];
+  },
+
+  async sendChatMessage(token: string, message: string): Promise<ChatMessage> {
+    const result = await request<{ success: true; message: ChatMessage }>("/api/chat", token, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    });
+    return result.message;
   },
 
   async news(): Promise<NewsItem[]> {
