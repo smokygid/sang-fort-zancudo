@@ -1,6 +1,6 @@
 {
-  "version": "1.0.4",
-  "downloadUrl": "https://expo.dev/artifacts/eas/zXVp01FRzTyUtd8mh3OaDeH_Xd_OyustAI4zEt-SD_s.apk",
-  "releaseNotes": "Виправлено повторну появу повідомлення про оновлення. Покращено перевірку версії програми.",
+  "version": "1.0.5",
+  "downloadUrl": "https://expo.dev/artifacts/eas/BfGPQa0Gwj2voBMMcTcXwUo1pJqX2DRyaV7zMgAPPh0.apk",
+  "releaseNotes": "Виправлено відображення нижнього меню навігації та додано доступ до загального чату.",
   "forceUpdate": true
 }
