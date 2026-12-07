@@ -23,7 +23,7 @@ const BG = "#07111D";
 const PANEL = "#101E2D";
 const MUTED = "#91A0B2";
 const TOKEN_KEY = "sang.mobile.session.v1";
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 const UPDATE_MANIFEST_URL = "https://sang-mobile-api.pages.dev/app-version.json";
 
 type UpdateManifest = {
@@ -302,10 +302,10 @@ ${update.releaseNotes || "Покращення та виправлення ро�
   useEffect(() => {
     if (activeTab !== "Особовий склад" || !token) return;
     const timer = setTimeout(() => {
-      void loadPersonnel(token, personnelSearch, personnelUnit, personnel.length === 0);
+      void loadPersonnel(token, personnelSearch, personnelUnit, true);
     }, 300);
     return () => clearTimeout(timer);
-  }, [activeTab, token, personnelSearch, personnelUnit, personnel.length, loadPersonnel]);
+  }, [activeTab, token, personnelSearch, personnelUnit, loadPersonnel]);
 
   const loadSchedule = useCallback(async (sessionToken: string, showLoader = false) => {
     if (showLoader) setScheduleLoading(true);
