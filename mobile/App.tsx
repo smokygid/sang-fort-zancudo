@@ -23,7 +23,7 @@ const BG = "#07111D";
 const PANEL = "#101E2D";
 const MUTED = "#91A0B2";
 const TOKEN_KEY = "sang.mobile.session.v1";
-const APP_VERSION = "1.0.4";
+const APP_VERSION = "1.0.5";
 const UPDATE_MANIFEST_URL = "https://sang-mobile-api.pages.dev/app-version.json";
 
 type UpdateManifest = {
@@ -330,6 +330,7 @@ export default function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" />
       <ScrollView
+        style={styles.mainScroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={GOLD} />}
@@ -570,7 +571,8 @@ const styles = StyleSheet.create({
   logoutButton: { borderWidth: 1, borderColor: "#8D4B4B", borderRadius: 11, padding: 15, alignItems: "center", marginTop: 15 },
   logoutText: { color: "#E49A9A", fontSize: 9, letterSpacing: 1, fontWeight: "900" },
   disclaimer: { color: "#647487", textAlign: "center", fontSize: 7, letterSpacing: 1.1, marginTop: 20 },
-  tabBar: { flexDirection: "row", backgroundColor: "#0B1724", borderTopWidth: 1, borderTopColor: "#26394C", paddingTop: 6, paddingBottom: 5 },
+  mainScroll: { flex: 1 },
+  tabBar: { flexDirection: "row", flexShrink: 0, minHeight: 58, backgroundColor: "#0B1724", borderTopWidth: 1, borderTopColor: "#26394C", paddingTop: 6, paddingBottom: 5 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },
   tabIcon: { color: MUTED, fontSize: 19, marginBottom: 3 },
   tabLabel: { color: MUTED, fontSize: 8 },
