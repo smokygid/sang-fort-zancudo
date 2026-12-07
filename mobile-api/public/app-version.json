@@ -1,6 +1,6 @@
 {
-  "version": "1.0.6",
-  "downloadUrl": "https://expo.dev/artifacts/eas/Rz-GDP_5i1UuYKQeAY0hPziMVZlH3pHfjcmlNITtGz8.apk",
-  "releaseNotes": "Виправлено розташування нижнього меню над системною панеллю Android.",
-  "forceUpdate": true
+  "version": "1.0.7",
+  "downloadUrl": "https://expo.dev/artifacts/eas/5Zr5iUKgZz4omh2i6hDkAcMzB2VAhAqFvQy4HVY-vgc.apk",
+  "releaseNotes": "Додано розділ «Рапорти»: подання рапортів і заяв та перегляд історії звернень. Покращено роботу застосунку.",
+  "forceUpdate": false
 }
