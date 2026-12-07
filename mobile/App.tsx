@@ -44,7 +44,16 @@ function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
-type Tab = "Головна" | "Новини" | "Квиток" | "Рапорти" | "Чат" | "Профіль" | "Командування";
+type Tab = "Головна" | "Новини" | "Квиток" | "Документи" | "Рапорти" | "Чат" | "Профіль" | "Командування";
+
+const DOCUMENTS = [
+  { code: "REF-001", category: "ЗАГАЛЬНЕ", title: "Загальні положення SANG", description: "Призначення Національної гвардії, основні принципи служби та загальна структура.", url: "https://sang-fort-zancudo.pages.dev/about.html" },
+  { code: "REF-002", category: "СТРУКТУРА", title: "Положення підрозділів", description: "Напрями діяльності, спеціалізація та призначення підрозділів Fort Zancudo.", url: "https://sang-fort-zancudo.pages.dev/units.html" },
+  { code: "REF-003", category: "КАДРИ", title: "Кадрова система та звання", description: "Ієрархія військових звань, порядок підпорядкування та кар’єрне зростання.", url: "https://sang-fort-zancudo.pages.dev/ranks.html" },
+  { code: "REF-004", category: "НАВЧАННЯ", title: "Програма КМБ / БЗВП", description: "Етапи базової військової підготовки, навчальна програма та вимоги.", url: "https://sang-fort-zancudo.pages.dev/kmb.html" },
+  { code: "REF-005", category: "НАБІР", title: "Порядок вступу до SANG", description: "Вимоги до кандидатів, необхідні умови та послідовність проходження відбору.", url: "https://sang-fort-zancudo.pages.dev/recruitment.html" },
+  { code: "REF-006", category: "СЛУЖБА", title: "Організація служби", description: "Службовий цикл, тижнева підготовка, заходи та порядок інформування.", url: "https://sang-fort-zancudo.pages.dev/schedule.html" },
+];
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -471,7 +480,7 @@ export default function App() {
               ["▣", "Мій квиток", "Електронне посвідчення", "Квиток" as Tab],
               ["▤", "Новини", "Повідомлення командування", "Новини" as Tab],
               ["♙", "Мій профіль", "Особисті дані та служба", "Профіль" as Tab],
-              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],
+              ["▧", "Рапорти", "Подати звернення та стежити за статусом", "Рапорти" as Tab],\n              ["§", "Документи", "Статутні матеріали та порядок служби", "Документи" as Tab],
             ].map(([icon, title, subtitle, tab]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => setActiveTab(tab as Tab)}>
                 <Text style={styles.shortcutIcon}>{icon}</Text><Text style={styles.shortcutTitle}>{title}</Text><Text style={styles.shortcutSubtitle}>{subtitle}</Text>
@@ -503,6 +512,29 @@ export default function App() {
             <Text style={styles.idFoot}>FORT ZANCUDO · SAN ANDREAS</Text>
             <Text style={styles.idNote}>Цифровий перегляд посвідчення. QR-перевірку буде додано окремим етапом.</Text>
           </View>
+        </>}
+
+        {activeTab === "Документи" && <>
+          <SectionHeading kicker="DOCUMENT CONTROL" title="Документи SANG" />
+          <Text style={styles.requestHint}>Єдиний реєстр офіційних матеріалів Fort Zancudo. Оберіть потрібний розділ, щоб переглянути актуальну інформацію на порталі SANG.</Text>
+          {DOCUMENTS.map(item => (
+            <TouchableOpacity
+              key={item.code}
+              style={styles.documentCard}
+              accessibilityRole="button"
+              accessibilityLabel={`Відкрити: ${item.title}`}
+              onPress={() => { void Linking.openURL(item.url).catch(() => Alert.alert("Не вдалося відкрити", "Перевірте підключення до інтернету та спробуйте ще раз.")); }}
+            >
+              <View style={styles.documentTop}>
+                <Text style={styles.documentCode}>{item.code}</Text>
+                <Text style={styles.documentCategory}>{item.category}</Text>
+              </View>
+              <Text style={styles.documentTitle}>{item.title}</Text>
+              <Text style={styles.documentDescription}>{item.description}</Text>
+              <Text style={styles.documentOpen}>ПЕРЕГЛЯНУТИ МАТЕРІАЛ ↗</Text>
+            </TouchableOpacity>
+          ))}
+          <Text style={styles.documentFootnote}>Матеріали відкриваються на офіційному сайті SANG. Реєстр синхронізовано з розділом «Документи» вебпорталу.</Text>
         </>}
 
         {activeTab === "Чат" && <>
@@ -650,9 +682,9 @@ export default function App() {
       </ScrollView>
 
       <View style={styles.tabBar}>
-        {(["Головна", "Новини", "Квиток", "Рапорти", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
+        {(["Головна", "Новини", "Квиток", "Документи", "Рапорти", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
           <TouchableOpacity key={tab} style={styles.tab} onPress={() => setActiveTab(tab)}>
-            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "▧", "✉", "♙"][index]}</Text>
+            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "§", "▧", "✉", "♙"][index]}</Text>
             <Text style={[styles.tabLabel, activeTab === tab && styles.tabActive]}>{tab}</Text>
           </TouchableOpacity>
         ))}
@@ -767,6 +799,14 @@ const styles = StyleSheet.create({
   tabLabel: { color: MUTED, fontSize: 8 },
   tabActive: { color: GOLD },
   requestHint: { color: MUTED, fontSize: 10, lineHeight: 16, marginBottom: 12 },
+  documentCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#26394C", borderRadius: 14, padding: 13, marginBottom: 10 },
+  documentTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  documentCode: { color: GOLD, fontSize: 8, fontWeight: "900", letterSpacing: 1 },
+  documentCategory: { color: "#9EADBC", fontSize: 7, fontWeight: "800", letterSpacing: 0.8, backgroundColor: "#1B2B3D", paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
+  documentTitle: { color: "#F1F4F7", fontSize: 13, fontWeight: "800", lineHeight: 19 },
+  documentDescription: { color: MUTED, fontSize: 10, lineHeight: 16, marginTop: 6 },
+  documentOpen: { color: GOLD, fontSize: 8, fontWeight: "900", letterSpacing: 0.8, marginTop: 13 },
+  documentFootnote: { color: "#718195", fontSize: 9, lineHeight: 14, textAlign: "center", marginTop: 5, marginBottom: 8 },
   requestForm: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#26394C", borderRadius: 15, padding: 13, marginBottom: 18 },
   requestLabel: { color: "#AAB6C4", fontSize: 8, letterSpacing: 1, fontWeight: "800", marginTop: 12, marginBottom: 7 },
   requestTypes: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
