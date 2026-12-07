@@ -92,6 +92,7 @@ export default function App() {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
       setToken(null);
       setProfile(null);
+      setRequests([]);
       setPassword("");
       setCurrentPassword("");
       setNewPassword("");
@@ -505,7 +506,7 @@ export default function App() {
 
         {activeTab === "Рапорти" && <>
           <SectionHeading kicker="PERSONNEL SERVICES" title="Рапорти та заяви" />
-          <Text style={styles.requestHint}>Створіть службове звернення. Воно буде доступне вам у цій історії, а командування зможе розглянути його.</Text>
+          <Text style={styles.requestHint}>Створіть службове звернення та відстежуйте його статус у цій історії. Розгляд командуванням буде підключено окремим етапом.</Text>
           <View style={styles.requestForm}>
             <Text style={styles.requestLabel}>ТИП ЗВЕРНЕННЯ</Text>
             <View style={styles.requestTypes}>
@@ -589,7 +590,7 @@ function requestTypeLabel(type: PersonnelRequest["type"]): string {
   return ({ leave: "Відпустка", transfer: "Переведення", promotion: "Підвищення", dismissal: "Звільнення", other: "Інше звернення" })[type];
 }
 function requestStatusLabel(status: PersonnelRequest["status"]): string {
-  return ({ pending: "На розгляді", approved: "Одобрено", rejected: "Відхилено" })[status];
+  return ({ pending: "На розгляді", approved: "Схвалено", rejected: "Відхилено" })[status];
 }
 
 function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
