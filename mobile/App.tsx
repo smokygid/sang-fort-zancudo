@@ -251,7 +251,7 @@ export default function App() {
       Alert.alert("Перевірте текст", "Текст рапорту має містити щонайменше 10 символів.");
       return;
     }
-    if (desiredDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(desiredDate)) {
+    if (desiredDate && !/^\d{4}-\d{2}-\d{2}$/.test(desiredDate)) {
       Alert.alert("Некоректна дата", "Вкажіть дату у форматі РРРР-ММ-ДД або залиште поле порожнім.");
       return;
     }
