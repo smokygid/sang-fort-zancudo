@@ -42,6 +42,35 @@ export type AdminPersonnelRequest = PersonnelRequest & {
   unit: string;
 };
 
+export type ServiceShiftAssignment = {
+  id: number;
+  serviceNumber: string;
+  fullName: string;
+  rank: string;
+  unit: string;
+  status: "scheduled" | "on_duty" | "completed";
+  checkedInAt?: string | null;
+  checkedOutAt?: string | null;
+  isMine: boolean;
+};
+
+export type ServiceShift = {
+  id: number;
+  title: string;
+  unit: string;
+  shiftDate: string;
+  startTime: string;
+  endTime: string;
+  notes: string;
+  createdAt: string;
+  assignments: ServiceShiftAssignment[];
+};
+
+export type ServiceSchedule = {
+  canManage: boolean;
+  shifts: ServiceShift[];
+};
+
 export type NewsItem = {
   id: number;
   title: string;
@@ -137,6 +166,46 @@ export const api = {
       body: JSON.stringify(input),
     });
     return result.request;
+  },
+
+  async serviceSchedule(token: string): Promise<ServiceSchedule> {
+    const result = await request<{ success: true; canManage: boolean; shifts: ServiceShift[] }>("/api/service-schedule", token);
+    return { canManage: result.canManage, shifts: result.shifts || [] };
+  },
+
+  async createServiceShift(token: string, input: {
+    title: string;
+    unit: string;
+    shiftDate: string;
+    startTime: string;
+    endTime: string;
+    notes: string;
+  }): Promise<void> {
+    await request<{ success: true; id: number }>("/api/service-schedule", token, {
+      method: "POST",
+      body: JSON.stringify({ action: "create-shift", ...input }),
+    });
+  },
+
+  async assignServiceShift(token: string, shiftId: number, serviceNumber: string): Promise<void> {
+    await request<{ success: true }>("/api/service-schedule", token, {
+      method: "POST",
+      body: JSON.stringify({ action: "assign", shiftId, serviceNumber }),
+    });
+  },
+
+  async checkInServiceShift(token: string, shiftId: number): Promise<void> {
+    await request<{ success: true }>("/api/service-schedule", token, {
+      method: "POST",
+      body: JSON.stringify({ action: "check-in", shiftId }),
+    });
+  },
+
+  async checkOutServiceShift(token: string, shiftId: number): Promise<void> {
+    await request<{ success: true }>("/api/service-schedule", token, {
+      method: "POST",
+      body: JSON.stringify({ action: "check-out", shiftId }),
+    });
   },
 
   async news(): Promise<NewsItem[]> {
