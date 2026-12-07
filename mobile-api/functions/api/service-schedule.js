@@ -180,16 +180,22 @@ export async function onRequestPost({ request, env }) {
 
       if (action === "check-in") {
         if (assignment.status !== "scheduled") return json({ message: "Заступлення вже було зафіксовано або зміну завершено." }, 409);
-        await env.DB.prepare(
+        const updated = await env.DB.prepare(
           "UPDATE service_shift_assignments SET status='on_duty', checked_in_at=CURRENT_TIMESTAMP WHERE id=? AND status='scheduled'"
         ).bind(assignment.id).run();
+        if (Number(updated.meta?.changes || 0) !== 1) {
+          return json({ message: "Стан чергування вже змінився. Оновіть графік." }, 409);
+        }
         return json({ success: true, status: "on_duty" });
       }
 
       if (assignment.status !== "on_duty") return json({ message: "Спочатку потрібно відмітити заступлення на службу." }, 409);
-      await env.DB.prepare(
+      const updated = await env.DB.prepare(
         "UPDATE service_shift_assignments SET status='completed', checked_out_at=CURRENT_TIMESTAMP WHERE id=? AND status='on_duty'"
       ).bind(assignment.id).run();
+      if (Number(updated.meta?.changes || 0) !== 1) {
+        return json({ message: "Стан чергування вже змінився. Оновіть графік." }, 409);
+      }
       return json({ success: true, status: "completed" });
     }
 
