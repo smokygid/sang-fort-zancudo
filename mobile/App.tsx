@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { api, NewsItem, Profile } from "./src/api";
+import { api, ChatMessage, NewsItem, Profile } from "./src/api";
 
 const GOLD = "#D2AE58";
 const BG = "#07111D";
@@ -44,12 +44,16 @@ function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
-type Tab = "Головна" | "Новини" | "Квиток" | "Сповіщення" | "Профіль";
+type Tab = "Головна" | "Новини" | "Квиток" | "Сповіщення" | "Чат" | "Профіль";
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatSending, setChatSending] = useState(false);
+  const [chatLoading, setChatLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("Головна");
   const [serviceId, setServiceId] = useState("");
   const [password, setPassword] = useState("");
@@ -188,6 +192,44 @@ export default function App() {
       setError(e instanceof Error ? e.message : "Не вдалося змінити пароль.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const loadChat = useCallback(async (sessionToken: string, showLoader = false) => {
+    if (showLoader) setChatLoading(true);
+    try {
+      const messages = await api.chat(sessionToken);
+      setChatMessages(messages);
+    } catch (e) {
+      if (showLoader) Alert.alert("Чат недоступний", e instanceof Error ? e.message : "Спробуйте пізніше.");
+    } finally {
+      if (showLoader) setChatLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "Чат" || !token) return;
+    void loadChat(token, chatMessages.length === 0);
+    const timer = setInterval(() => { void loadChat(token); }, 7000);
+    return () => clearInterval(timer);
+  }, [activeTab, token, loadChat]);
+
+  const sendChat = async () => {
+    const message = chatDraft.trim();
+    if (!token || !message || chatSending) return;
+    if (message.length > 1000) {
+      Alert.alert("Занадто довге повідомлення", "Максимальна довжина — 1000 символів.");
+      return;
+    }
+    setChatSending(true);
+    try {
+      const sent = await api.sendChatMessage(token, message);
+      setChatMessages(current => [...current.filter(item => item.id !== sent.id), sent].slice(-100));
+      setChatDraft("");
+    } catch (e) {
+      Alert.alert("Не вдалося надіслати", e instanceof Error ? e.message : "Спробуйте ще раз.");
+    } finally {
+      setChatSending(false);
     }
   };
 
@@ -366,6 +408,39 @@ export default function App() {
           </View>
         </>}
 
+        {activeTab === "Чат" && <>
+          <SectionHeading kicker="PERSONNEL COMMUNICATION" title="Загальний чат" />
+          <Text style={styles.chatHint}>Спілкування військовослужбовців SANG. Повідомлення бачать усі авторизовані користувачі.</Text>
+          {chatLoading && chatMessages.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 24 }} /> : null}
+          {chatMessages.map(item => (
+            <View key={item.id} style={styles.chatMessage}>
+              <View style={styles.chatMessageTop}>
+                <Text style={styles.chatAuthor}>{item.authorName}</Text>
+                <Text style={styles.chatTime}>{new Date(item.createdAt).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</Text>
+              </View>
+              {!!item.rank && <Text style={styles.chatRank}>{item.rank}</Text>}
+              <Text style={styles.chatText}>{item.message}</Text>
+            </View>
+          ))}
+          {!chatLoading && chatMessages.length === 0 && <EmptyState text="У чаті поки немає повідомлень. Будьте першим, хто почне розмову." />}
+          <View style={styles.chatComposer}>
+            <TextInput
+              value={chatDraft}
+              onChangeText={setChatDraft}
+              placeholder="Напишіть повідомлення…"
+              placeholderTextColor="#65768A"
+              multiline
+              maxLength={1000}
+              editable={!chatSending}
+              style={styles.chatInput}
+            />
+            <TouchableOpacity style={[styles.chatSend, (!chatDraft.trim() || chatSending) && styles.disabled]} onPress={sendChat} disabled={!chatDraft.trim() || chatSending}>
+              {chatSending ? <ActivityIndicator color={BG} size="small" /> : <Text style={styles.chatSendText}>➤</Text>}
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.chatCounter}>{chatDraft.length}/1000 · Оновлення автоматично кожні 7 секунд</Text>
+        </>}
+
         {activeTab === "Сповіщення" && <>
           <SectionHeading kicker="PERSONNEL ALERTS" title="Сповіщення" />
           <EmptyState text="Нові системні сповіщення з'являться тут після підключення мобільного центру повідомлень." />
@@ -392,9 +467,9 @@ export default function App() {
       </ScrollView>
 
       <View style={styles.tabBar}>
-        {(["Головна", "Новини", "Квиток", "Сповіщення", "Профіль"] as Tab[]).map((tab, index) => (
+        {(["Головна", "Новини", "Квиток", "Сповіщення", "Чат", "Профіль"] as Tab[]).map((tab, index) => (
           <TouchableOpacity key={tab} style={styles.tab} onPress={() => setActiveTab(tab)}>
-            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "♢", "♙"][index]}</Text>
+            <Text style={[styles.tabIcon, activeTab === tab && styles.tabActive]}>{["⌂", "▤", "▣", "♢", "✉", "♙"][index]}</Text>
             <Text style={[styles.tabLabel, activeTab === tab && styles.tabActive]}>{tab}</Text>
           </TouchableOpacity>
         ))}
@@ -500,4 +575,16 @@ const styles = StyleSheet.create({
   tabIcon: { color: MUTED, fontSize: 19, marginBottom: 3 },
   tabLabel: { color: MUTED, fontSize: 8 },
   tabActive: { color: GOLD },
+  chatHint: { color: MUTED, fontSize: 10, lineHeight: 16, marginBottom: 12 },
+  chatMessage: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#203247", borderRadius: 12, padding: 11, marginBottom: 8 },
+  chatMessageTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  chatAuthor: { color: "#F1F4F7", fontSize: 11, fontWeight: "800", flex: 1 },
+  chatTime: { color: MUTED, fontSize: 8, marginLeft: 8 },
+  chatRank: { color: GOLD, fontSize: 9, marginTop: 3 },
+  chatText: { color: "#E6EBF0", fontSize: 12, lineHeight: 18, marginTop: 7 },
+  chatComposer: { flexDirection: "row", alignItems: "flex-end", marginTop: 8, backgroundColor: PANEL, borderRadius: 13, borderWidth: 1, borderColor: "#30445A", padding: 6 },
+  chatInput: { flex: 1, color: "#F1F4F7", minHeight: 42, maxHeight: 110, paddingHorizontal: 8, paddingVertical: 9, fontSize: 12 },
+  chatSend: { width: 40, height: 40, borderRadius: 11, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", marginLeft: 6 },
+  chatSendText: { color: BG, fontSize: 19, fontWeight: "900" },
+  chatCounter: { color: MUTED, fontSize: 8, textAlign: "right", marginTop: 6 },
 });
