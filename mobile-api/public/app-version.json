@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "downloadUrl": "https://github.com/smokygid/sang-fort-zancudo/releases/latest/download/SANG-Mobile.apk",
-  "releaseNotes": "Компактный интерфейс, исправленная навигация и улучшения отображения профиля.",
+  "releaseNotes": "Додано спільний чат для авторизованих користувачів та покращено роботу програми.",
   "forceUpdate": false
 }
