@@ -23,7 +23,7 @@ const BG = "#07111D";
 const PANEL = "#101E2D";
 const MUTED = "#91A0B2";
 const TOKEN_KEY = "sang.mobile.session.v1";
-const APP_VERSION = "1.0.5";
+const APP_VERSION = "1.0.6";
 const UPDATE_MANIFEST_URL = "https://sang-mobile-api.pages.dev/app-version.json";
 
 type UpdateManifest = {
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.65 },
   primaryButtonText: { color: BG, fontSize: 10, letterSpacing: 1.1, fontWeight: "900" },
   loginHint: { color: MUTED, fontSize: 10, lineHeight: 16, textAlign: "center", marginTop: 16 },
-  content: { paddingHorizontal: 14, paddingTop: 5, paddingBottom: 14 },
+  content: { paddingHorizontal: 14, paddingTop: 5, paddingBottom: 100 },
   header: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
   backButton: { width: 34, height: 34, borderRadius: 11, borderWidth: 1, borderColor: "#40536A", alignItems: "center", justifyContent: "center", marginRight: 9, backgroundColor: "#101E2D" },
   backButtonText: { color: GOLD, fontSize: 30, lineHeight: 32, marginTop: -4 },
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   logoutText: { color: "#E49A9A", fontSize: 9, letterSpacing: 1, fontWeight: "900" },
   disclaimer: { color: "#647487", textAlign: "center", fontSize: 7, letterSpacing: 1.1, marginTop: 20 },
   mainScroll: { flex: 1 },
-  tabBar: { flexDirection: "row", flexShrink: 0, minHeight: 58, backgroundColor: "#0B1724", borderTopWidth: 1, borderTopColor: "#26394C", paddingTop: 6, paddingBottom: 5 },
+  tabBar: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 100, elevation: 20, flexDirection: "row", height: 72, backgroundColor: "#0B1724", borderTopWidth: 2, borderTopColor: GOLD, paddingTop: 8, paddingBottom: Platform.OS === "android" ? 10 : 5 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },
   tabIcon: { color: MUTED, fontSize: 19, marginBottom: 3 },
   tabLabel: { color: MUTED, fontSize: 8 },
