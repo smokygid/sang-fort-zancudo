@@ -22,6 +22,19 @@ export type ChatMessage = {
   createdAt: string;
 };
 
+export type PersonnelRequest = {
+  id: number;
+  type: "leave" | "transfer" | "promotion" | "dismissal" | "other";
+  subject: string;
+  message: string;
+  desiredDate?: string | null;
+  status: "pending" | "approved" | "rejected";
+  reviewNote?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  reviewedAt?: string | null;
+};
+
 export type NewsItem = {
   id: number;
   title: string;
@@ -87,6 +100,24 @@ export const api = {
       body: JSON.stringify({ message }),
     });
     return result.message;
+  },
+
+  async requests(token: string): Promise<PersonnelRequest[]> {
+    const result = await request<{ success: true; requests: PersonnelRequest[] }>("/api/requests", token);
+    return result.requests || [];
+  },
+
+  async submitRequest(token: string, input: {
+    type: PersonnelRequest["type"];
+    subject: string;
+    message: string;
+    desiredDate?: string;
+  }): Promise<PersonnelRequest> {
+    const result = await request<{ success: true; request: PersonnelRequest }>("/api/requests", token, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return result.request;
   },
 
   async news(): Promise<NewsItem[]> {
