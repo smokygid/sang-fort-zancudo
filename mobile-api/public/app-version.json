@@ -1,6 +1,6 @@
 {
   "version": "1.0.6",
-  "downloadUrl": "https://expo.dev/artifacts/eas/doUBHVbdCrDqpjZ4zkKeiKtmpZwXu7VAsbfYlWiI8x4.apk",
-  "releaseNotes": "Виправлено закріплення нижнього меню навігації. Додано доступ до загального чату.",
+  "downloadUrl": "https://expo.dev/artifacts/eas/Rz-GDP_5i1UuYKQeAY0hPziMVZlH3pHfjcmlNITtGz8.apk",
+  "releaseNotes": "Виправлено розташування нижнього меню над системною панеллю Android.",
   "forceUpdate": true
 }
