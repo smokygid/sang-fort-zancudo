@@ -35,6 +35,13 @@ export type PersonnelRequest = {
   reviewedAt?: string | null;
 };
 
+export type AdminPersonnelRequest = PersonnelRequest & {
+  serviceNumber: string;
+  fullName: string;
+  rank: string;
+  unit: string;
+};
+
 export type NewsItem = {
   id: number;
   title: string;
@@ -105,6 +112,18 @@ export const api = {
   async requests(token: string): Promise<PersonnelRequest[]> {
     const result = await request<{ success: true; requests: PersonnelRequest[] }>("/api/requests", token);
     return result.requests || [];
+  },
+
+  async adminRequests(token: string): Promise<AdminPersonnelRequest[]> {
+    const result = await request<{ success: true; requests: AdminPersonnelRequest[] }>("/api/admin/requests", token);
+    return result.requests || [];
+  },
+
+  async reviewRequest(token: string, id: number, status: "approved" | "rejected", reviewNote: string): Promise<void> {
+    await request<{ success: true }>("/api/admin/requests", token, {
+      method: "PATCH",
+      body: JSON.stringify({ id, status, reviewNote }),
+    });
   },
 
   async submitRequest(token: string, input: {
