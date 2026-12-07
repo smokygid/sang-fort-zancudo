@@ -1,6 +1,6 @@
 {
-  "version": "1.0.5",
-  "downloadUrl": "https://expo.dev/artifacts/eas/BfGPQa0Gwj2voBMMcTcXwUo1pJqX2DRyaV7zMgAPPh0.apk",
-  "releaseNotes": "Виправлено відображення нижнього меню навігації та додано доступ до загального чату.",
+  "version": "1.0.6",
+  "downloadUrl": "https://expo.dev/artifacts/eas/doUBHVbdCrDqpjZ4zkKeiKtmpZwXu7VAsbfYlWiI8x4.apk",
+  "releaseNotes": "Виправлено закріплення нижнього меню навігації. Додано доступ до загального чату.",
   "forceUpdate": true
 }
